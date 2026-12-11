@@ -90,7 +90,7 @@ Proje tarifi Ekipmanlar bölümünün ortasında ("KTR bölüm 3.1") kesilmiş o
 - **Sistem Özeti:** Başlangıç içeriği `src/content/system-content.json` (veritabanına `003_system_content_seed.sql` ile yüklenir, ardından sitede düzenlenir). Sayı ve fiyat uydurulmadı; teknik ifadeler şartnamede geçenlerle sınırlı.
 - **Teknik değerler:** Eski sabit sütunlar (`freq_min_mhz`, `output_power_w` …) silinmedi; `002_v2.sql` dolu olanları `equipment_specs` satırlarına çevirdi (doğrulama sorgusu dahil). Kod artık sadece `equipment_specs` kullanır. Standart anahtarlar: Boyut, Ağırlık, Güç çekimi, Besleme, Çıkış gücü, Frekans aralığı (ve Frekans min/maks), Anlık bant genişliği, Kanal sayısı, Anten kazancı. "Ortak/Mekanik/Güç…" kategorileri SwaP'ta ED/ET toplamlarına katılmaz, ayrı listelenir.
 - **Sayfa tahmini:** A4, 11 pt, tek sütun varsayımıyla sayfa başına 450 kelime; görsel başına 0,35, tablo satırı başına 0,035 ve kod satırı başına 0,02 sayfa eklenir (`src/lib/pages.ts`). Kesin sayı için "PDF yap" düğmesi gerçek sayfa sayısını pdf-lib ile ölçer. Bu sayıya **kapak sayfası dahildir**; kapaksız ölçmek için `?cover=0` kullanılabilir.
-- **PDF biçimi:** Times New Roman, A4, 2 cm kenar boşluğu, sağ üstte "ARGUN EH · KTR", altta sayfa numarası. Resmî TEKNOFEST şablonu verilmediği için bu sade bir varsayımdır.
+- **PDF biçimi:** Times New Roman, A4, 2 cm kenar boşluğu. Üst bilgi ortada "ELEKTRONİK HARP YARIŞMASI 2026"; alt bilgide solda takım adı (ARGUN EH), sağda sayfa numarası. Kapakta üstte küçük logo (koyu kutu içinde şeffaf PNG) ve takım adı yer alır. Logo seçeneği KTR editöründe "Ayarlar" → "Kapak sayfasında takım logosu" ile açılıp kapanır; varsayılan açık. Veritabanı değişmesin diye bu tercih tarayıcıda (localStorage) saklanır ve PDF isteğine `?logo=0` olarak gider. PDF uygulama temasından bağımsızdır, açık zeminde kalır; logo sayfa sayısını değiştirmez.
 - **Görevler:** Açık / Devam ediyor / Tamamlandı; öncelik Düşük / Normal / Yüksek. Görev bir ekipmana ve/veya rapor bölümüne bağlanabilir.
 - **Eşzamanlı düzenleme:** Aynı bölümü iki kişi aynı anda düzenlerse son kaydeden kazanır. Diğer kişiye "X bu bölümü değiştirdi, güncel hali yükle" uyarısı çıkar. Gerçek zamanlı ortak yazım (CRDT) eklenmedi.
 - **Sürüm geçmişi ve akış:** Aynı kişinin aynı kayıttaki 2 dakika içindeki düzenlemeleri tek akış satırında birleşir (teknik değer değişiklikleri "eski → yeni" listesiyle). Sürüm geçmişi 10 dakikalık pencereyle birleşir.
@@ -101,6 +101,18 @@ Proje tarifi Ekipmanlar bölümünün ortasında ("KTR bölüm 3.1") kesilmiş o
 - **Üye silme:** Supabase Auth hesabı tamamen silinir. Üyenin yazdığı içerik kalır; "Silinmiş üye" olarak görünür.
 - **Next.js 16:** `cacheComponents` kapalıdır. Uygulama oturuma bağlı olduğu için sayfalar istemcide çizilir ve veriyi doğrudan Supabase'den (RLS ile) çeker. Sunucu kodu sadece yetki gerektiren işlerde kullanılır: üye yönetimi, kurulum ve PDF.
 - **Dosya boyutları:** Model 100 MB, görsel 20 MB, ek 50 MB (bucket ayarı).
+- **Tema ve logo:**
+  - Logo varyantları `node scripts/gen-logo.mjs` ile `public/argun-eh-logo.jpeg`'den üretilir; orijinal dosya korunur.
+  - Şeffaflaştırmada alfa = en parlak kanal, renk = rgb/alfa kullanıldı. Logo siyah zemin üzerine konunca orijinalle birebir aynı görünür ve kenarda halo kalmaz. Logonun kenar rengi tam siyah (#000); uygulama zemini istenen #070707'de bırakıldı (fark gözle ayırt edilmez).
+  - Şeffaf logo açık zeminde soluk görünür; bu yüzden açık zeminde (PDF) koyu kutu içinde kullanılır.
+  - Favicon/apple-touch ikonu için logonun tamamı küçük boyutta okunmadığından anten çanağı ve sinyal dalgaları kırpıldı. Yazısız rozet, çerçevenin üst yayı ile anteni içerir.
+  - Tek renk kaynağı `src/app/globals.css` içindeki `@theme` bloğudur (Tailwind sınıfları: `bg-canvas`, `bg-surface`, `text-ink`, `text-accent`, `ring-ok` …). 3D sahne renkleri de çalışma anında bu değişkenlerden okunur (`src/lib/theme.ts`).
+  - Fontlar: başlıklar Chakra Petch, gövde Inter, kod Geist Mono.
+  - `--text-faint` (#6B665D) koyu zeminde AA kontrastı vermediği için metinde kullanılmadı; soluk metinler `--text-muted` (#9A9488) ile yazılır.
+  - Ekipman durumunda "Geldi" eskiden mordu; palette mor olmadığından turuncu yapıldı ("Karar verildi" bilgi mavisi, "Sipariş edildi" uyarı sarısı). Rozetlerde durum yazısı her zaman görünür.
+  - ED kehribar (#FFB347), ET sıcak kırmızı-turuncu (#FF5A1F). Ayrım renge bağlı kalmasın diye her yerde yazılı "ED"/"ET" rozeti var (`src/components/SideBadge.tsx`); diğer kategoriler nötr.
+  - Projede ayrı bir "Ayarlar" sayfası yok; PDF logo seçeneği KTR editöründeki mevcut "Rapor ayarları" penceresine kondu.
+  - `manifest.webmanifest`, giriş yapmamış kullanıcıya da açıktır (proxy dışında). Logo ve ikon görselleri zaten önceden de giriş gerektirmiyordu.
 
 ## Geliştirme
 
@@ -119,7 +131,7 @@ node scripts/e2e-check.mjs
 ```powershell
 node scripts/e2e-raporlar.mjs
 ```
-`e2e-raporlar.mjs --mock` takvim/TYF/video isteklerini bellekte taklit eder; SQL çalıştırılmadan arayüzü sınamak için. `e2e-tyf.mjs` (veya `--mock`) TYF sayfasını sınar: 23 tam metin, limitler, koşullu alanlar, sayaç, kopyalama, yenileme sonrası kalıcılık, admin şablon düzenleme.
+`e2e-raporlar.mjs --mock` takvim/TYF/video isteklerini bellekte taklit eder; SQL çalıştırılmadan arayüzü sınamak için. `e2e-tyf.mjs` (veya `--mock`) TYF sayfasını sınar: 23 tam metin, limitler, koşullu alanlar, sayaç, kopyalama, yenileme sonrası kalıcılık, admin şablon düzenleme. `e2e-theme.mjs` logo yerleşimini, 5 genişlikte yatay taşmayı, axe (WCAG 2 A/AA) taramasını ve KTR PDF kapağını sınar; masaüstü ve 390 px ekran görüntülerini `test-screenshots/` klasörüne kaydeder (git dışı).
 ```powershell
 npx eslint src
 ```

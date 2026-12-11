@@ -8,10 +8,11 @@ import { useApp } from "@/components/AppShell";
 import { Button, Card, ErrorText, Input, PageHeader, Spinner, Textarea } from "@/components/ui";
 import { withDefaults, type Block, type SystemContent } from "@/lib/system-content";
 import type { Equipment } from "@/lib/types";
+import { SideBadge } from "@/components/SideBadge";
 
 const CHAIN_STYLE = {
-  ED: { box: "border-teal-400 bg-teal-50 text-teal-900", active: "ring-4 ring-teal-300", arrow: "text-teal-500", label: "text-teal-700" },
-  ET: { box: "border-orange-400 bg-orange-50 text-orange-900", active: "ring-4 ring-orange-300", arrow: "text-orange-500", label: "text-orange-700" },
+  ED: { box: "border-ed/70 bg-ed/10 text-ink", active: "ring-4 ring-ed/35", arrow: "text-ed", label: "text-ed" },
+  ET: { box: "border-et/70 bg-et/10 text-ink", active: "ring-4 ring-et/35", arrow: "text-et", label: "text-et" },
 };
 
 export default function SystemSummary() {
@@ -73,31 +74,32 @@ export default function SystemSummary() {
 
       {/* D) 30 saniyede anlat + E) Güvenli test kuralları */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border-l-4 border-l-teal-500 p-4">
-          <h2 className="mb-2 flex items-center gap-2 font-semibold"><Timer size={17} className="text-teal-600" /> 30 saniyede anlat</h2>
+        <Card className="border-l-4 border-l-accent p-4">
+          <h2 className="mb-2 flex items-center gap-2 font-semibold"><Timer size={17} className="text-accent" /> 30 saniyede anlat</h2>
           {editing ? <Textarea className="min-h-32" value={c.pitch} onChange={(e) => set({ pitch: e.target.value })} />
-            : <p className="text-[15px] leading-relaxed text-slate-700">{c.pitch}</p>}
+            : <p className="text-[15px] leading-relaxed text-ink">{c.pitch}</p>}
         </Card>
-        <Card className="border-red-300 bg-red-50 p-4" data-testid="safety-box">
-          <h2 className="mb-2 flex items-center gap-2 font-semibold text-red-800"><ShieldAlert size={17} /> Güvenli Test Kuralları</h2>
+        <Card className="border-err/60 bg-err/10 p-4" data-testid="safety-box">
+          <h2 className="mb-2 flex items-center gap-2 font-semibold text-err"><ShieldAlert size={17} /> Güvenli Test Kuralları</h2>
           {editing ? (
             <Textarea className="min-h-32" value={c.safety.join("\n")} onChange={(e) => set({ safety: e.target.value.split("\n") })} />
           ) : (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-red-900">{c.safety.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}</ul>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-err">{c.safety.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}</ul>
           )}
-          {editing && <p className="mt-1 text-xs text-red-700">Her satır bir kural.</p>}
+          {editing && <p className="mt-1 text-xs text-err">Her satır bir kural.</p>}
         </Card>
       </div>
 
       {/* A) Blok şema */}
       <Card className="mt-4 p-4">
         <h2 className="font-semibold">Sistem blok şeması</h2>
-        <p className="mb-3 text-sm text-slate-500">Bir bloğa tıklayın: ne yapar, neden gerekli, bizdeki ekipman, sık yapılan hata.</p>
+        <p className="mb-3 text-sm text-ink-muted">Bir bloğa tıklayın: ne yapar, neden gerekli, bizdeki ekipman, sık yapılan hata.</p>
         <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
           <div className="space-y-5 overflow-x-auto pb-2">
             {(["ED", "ET"] as const).map((chain) => (
               <div key={chain}>
-                <div className={clsx("mb-1.5 text-xs font-semibold uppercase tracking-wide", CHAIN_STYLE[chain].label)}>
+                <div className={clsx("mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide", CHAIN_STYLE[chain].label)}>
+                  <SideBadge side={chain} />
                   {chain === "ED" ? "Elektronik Destek (dinleme)" : "Elektronik Taarruz (yayın)"}
                 </div>
                 <div className="flex min-w-max items-center gap-1.5">
@@ -126,10 +128,10 @@ export default function SystemSummary() {
         {c.tasks.map((t, i) => {
           const up = (p: Partial<typeof t>) => set({ tasks: c.tasks.map((x, k) => (k === i ? { ...x, ...p } : x)) });
           return (
-            <Card key={t.id} className={clsx("border-t-4 p-4", t.side === "ED" ? "border-t-teal-500" : "border-t-orange-500")} data-testid="task-card">
+            <Card key={t.id} className={clsx("border-t-4 p-4", t.side === "ED" ? "border-t-ed" : "border-t-et")} data-testid="task-card">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-medium">{t.title}</h3>
-                <span className={clsx("rounded px-1.5 text-xs font-semibold", t.side === "ED" ? "bg-teal-50 text-teal-800" : "bg-orange-50 text-orange-800")}>{t.side}</span>
+                <SideBadge side={t.side} />
               </div>
               {editing ? (
                 <div className="mt-2 space-y-1.5">
@@ -139,9 +141,9 @@ export default function SystemSummary() {
                 </div>
               ) : (
                 <dl className="mt-2 space-y-1.5 text-sm">
-                  <div><dt className="text-xs font-medium text-slate-500">Tanım</dt><dd className="text-slate-700">{t.definition}</dd></div>
-                  <div><dt className="text-xs font-medium text-slate-500">Şartname beklentisi</dt><dd className="text-slate-700">{t.expectation}</dd></div>
-                  <div><dt className="text-xs font-medium text-slate-500">Alt sistem</dt><dd className="text-slate-700">{t.subsystem}</dd></div>
+                  <div><dt className="text-xs font-medium text-ink-muted">Tanım</dt><dd className="text-ink">{t.definition}</dd></div>
+                  <div><dt className="text-xs font-medium text-ink-muted">Şartname beklentisi</dt><dd className="text-ink">{t.expectation}</dd></div>
+                  <div><dt className="text-xs font-medium text-ink-muted">Alt sistem</dt><dd className="text-ink">{t.subsystem}</dd></div>
                 </dl>
               )}
             </Card>
@@ -164,18 +166,18 @@ function BlockPanel({ block, equipment, editing, onChange }: { block: Block; equ
   const listHref = `/ekipmanlar?kategori=${encodeURIComponent(block.equipment.category)}${kw ? `&q=${encodeURIComponent(block.equipment.keyword)}` : ""}`;
   const row = (label: string, k: "what" | "why" | "mistake", cls = "") => (
     <div>
-      <div className={clsx("text-xs font-semibold uppercase tracking-wide text-slate-500", cls)}>{label}</div>
+      <div className={clsx("text-xs font-semibold uppercase tracking-wide text-ink-muted", cls)}>{label}</div>
       {editing ? <Textarea className="mt-0.5 min-h-16 text-sm" value={block[k]} onChange={(e) => onChange({ [k]: e.target.value })} />
-        : <p className="mt-0.5 text-sm text-slate-700">{block[k]}</p>}
+        : <p className="mt-0.5 text-sm text-ink">{block[k]}</p>}
     </div>
   );
   return (
-    <div className={clsx("space-y-3 rounded-lg border-2 p-4", block.chain === "ED" ? "border-teal-200" : "border-orange-200")} data-testid="block-panel">
-      <h3 className="font-semibold">{block.title} <span className="text-xs font-normal text-slate-500">({block.chain})</span></h3>
+    <div className={clsx("space-y-3 rounded-lg border-2 p-4", block.chain === "ED" ? "border-ed/40" : "border-et/40")} data-testid="block-panel">
+      <h3 className="font-semibold">{block.title} <span className="text-xs font-normal text-ink-muted">({block.chain})</span></h3>
       {row("Ne yapar", "what")}
       {row("Neden gerekli", "why")}
       <div>
-        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bizdeki ekipman</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Bizdeki ekipman</div>
         {editing ? (
           <div className="mt-0.5 flex gap-1.5">
             <Input className="h-8 w-28" value={block.equipment.category} onChange={(e) => onChange({ equipment: { ...block.equipment, category: e.target.value } })} aria-label="Kategori" />
@@ -183,12 +185,12 @@ function BlockPanel({ block, equipment, editing, onChange }: { block: Block; equ
           </div>
         ) : matches.length ? (
           <ul className="mt-0.5 space-y-0.5 text-sm">
-            {matches.slice(0, 6).map((e) => <li key={e.id}><Link href={`/ekipmanlar/${e.id}`} className="text-teal-700 hover:underline">{e.name}</Link>{e.brand_model && <span className="text-slate-500"> · {e.brand_model}</span>}</li>)}
+            {matches.slice(0, 6).map((e) => <li key={e.id}><Link href={`/ekipmanlar/${e.id}`} className="text-accent hover:underline">{e.name}</Link>{e.brand_model && <span className="text-ink-muted"> · {e.brand_model}</span>}</li>)}
           </ul>
-        ) : <p className="mt-0.5 text-sm text-slate-400">Henüz eşleşen ekipman yok.</p>}
-        {!editing && <Link href={listHref} className="mt-1 inline-block text-xs text-teal-700 hover:underline">Ekipman listesinde gör →</Link>}
+        ) : <p className="mt-0.5 text-sm text-ink-muted">Henüz eşleşen ekipman yok.</p>}
+        {!editing && <Link href={listHref} className="mt-1 inline-block text-xs text-accent hover:underline">Ekipman listesinde gör →</Link>}
       </div>
-      {row("Sık yapılan hata", "mistake", "text-amber-700")}
+      {row("Sık yapılan hata", "mistake", "text-warn")}
     </div>
   );
 }
@@ -205,24 +207,24 @@ function Glossary({ c, editing, set }: { c: SystemContent; editing: boolean; set
       <h2 className="mb-2 font-semibold">Sözlük</h2>
       {!editing && (
         <div className="relative mb-3">
-          <Search size={15} className="absolute left-2.5 top-2.5 text-slate-400" />
+          <Search size={15} className="absolute left-2.5 top-2.5 text-ink-muted" />
           <Input className="pl-8" placeholder="Terim ara (ör. LNA, dBm)…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Sözlükte ara" />
         </div>
       )}
-      <dl className="max-h-[480px] space-y-2.5 overflow-y-auto pr-1" data-testid="glossary">
+      <dl className="max-h-[480px] space-y-2.5 overflow-y-auto pr-1" data-testid="glossary" tabIndex={0} aria-label="Terimler sözlüğü">
         {list.map((g) => editing ? (
           <div key={g.i} className="flex gap-1.5">
             <Input className="h-8 w-32" value={g.term} onChange={(e) => up(g.i, { term: e.target.value })} />
             <Textarea className="min-h-14 text-sm" value={g.definition} onChange={(e) => up(g.i, { definition: e.target.value })} />
-            <button onClick={() => set({ glossary: c.glossary.filter((_, k) => k !== g.i) })} className="text-slate-400 hover:text-red-600" aria-label="Terimi sil"><Trash2 size={14} /></button>
+            <button onClick={() => set({ glossary: c.glossary.filter((_, k) => k !== g.i) })} className="text-ink-muted hover:text-err" aria-label="Terimi sil"><Trash2 size={14} /></button>
           </div>
         ) : (
           <div key={g.i}>
-            <dt className="text-sm font-semibold text-slate-800">{g.term}</dt>
-            <dd className="text-sm text-slate-600">{g.definition}</dd>
+            <dt className="text-sm font-semibold text-ink">{g.term}</dt>
+            <dd className="text-sm text-ink-muted">{g.definition}</dd>
           </div>
         ))}
-        {!list.length && <p className="text-sm text-slate-500">Eşleşen terim yok.</p>}
+        {!list.length && <p className="text-sm text-ink-muted">Eşleşen terim yok.</p>}
       </dl>
       {editing && <Button size="sm" variant="secondary" className="mt-2" onClick={() => set({ glossary: [...c.glossary, { term: "", definition: "" }] })}><Plus size={14} /> Terim ekle</Button>}
     </Card>
@@ -241,14 +243,14 @@ function Quiz({ c, editing, set }: { c: SystemContent; editing: boolean; set: (p
         <h2 className="mb-2 font-semibold">Mini quiz (düzenleme)</h2>
         <div className="max-h-[560px] space-y-4 overflow-y-auto pr-1">
           {c.quiz.map((q, i) => (
-            <div key={i} className="space-y-1 rounded-md bg-slate-50 p-2">
+            <div key={i} className="space-y-1 rounded-md bg-surface-2 p-2">
               <div className="flex gap-1.5">
                 <Input className="h-8" value={q.question} onChange={(e) => up(i, { question: e.target.value })} aria-label="Soru" />
-                <button onClick={() => set({ quiz: c.quiz.filter((_, k) => k !== i) })} className="text-slate-400 hover:text-red-600" aria-label="Soruyu sil"><Trash2 size={14} /></button>
+                <button onClick={() => set({ quiz: c.quiz.filter((_, k) => k !== i) })} className="text-ink-muted hover:text-err" aria-label="Soruyu sil"><Trash2 size={14} /></button>
               </div>
               {q.options.map((o, k) => (
                 <label key={k} className="flex items-center gap-1.5 text-sm">
-                  <input type="radio" name={`ans-${i}`} checked={q.answer === k} onChange={() => up(i, { answer: k })} title="Doğru cevap" className="accent-teal-700" />
+                  <input type="radio" name={`ans-${i}`} checked={q.answer === k} onChange={() => up(i, { answer: k })} title="Doğru cevap" className="accent-accent" />
                   <Input className="h-7" value={o} onChange={(e) => up(i, { options: q.options.map((x, j) => (j === k ? e.target.value : x)) })} />
                 </label>
               ))}
@@ -268,7 +270,7 @@ function Quiz({ c, editing, set }: { c: SystemContent; editing: boolean; set: (p
         {done && <Button size="sm" variant="ghost" onClick={() => { setAnswers({}); setDone(false); }}><RotateCcw size={14} /> Tekrar</Button>}
       </div>
       {done && (
-        <div className={clsx("mb-3 rounded-md p-3 text-center", score / c.quiz.length >= 0.7 ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900")} data-testid="quiz-result">
+        <div className={clsx("mb-3 rounded-md p-3 text-center", score / c.quiz.length >= 0.7 ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn")} data-testid="quiz-result">
           <div className="text-2xl font-semibold">{score} / {c.quiz.length}</div>
           <div className="text-sm">{score === c.quiz.length ? "Hepsi doğru, sistemi anlatmaya hazırsın." : score / c.quiz.length >= 0.7 ? "Gayet iyi. Yanlışların açıklamalarına göz at." : "Açıklamaları okuyup sözlüğe bir kez daha bak."}</div>
         </div>
@@ -283,16 +285,16 @@ function Quiz({ c, editing, set }: { c: SystemContent; editing: boolean; set: (p
                 const correct = q.answer === k;
                 return (
                   <label key={k} className={clsx("flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm",
-                    done && correct && "bg-emerald-50 text-emerald-900", done && chosen && !correct && "bg-red-50 text-red-800", !done && "hover:bg-slate-50")}>
-                    <input type="radio" name={`q-${i}`} disabled={done} checked={chosen} onChange={() => setAnswers({ ...answers, [i]: k })} className="accent-teal-700" />
+                    done && correct && "bg-ok/10 text-ok", done && chosen && !correct && "bg-err/10 text-err", !done && "hover:bg-surface-2")}>
+                    <input type="radio" name={`q-${i}`} disabled={done} checked={chosen} onChange={() => setAnswers({ ...answers, [i]: k })} className="accent-accent" />
                     {o}
-                    {done && correct && <CheckCircle2 size={14} className="ml-auto text-emerald-600" />}
-                    {done && chosen && !correct && <XCircle size={14} className="ml-auto text-red-600" />}
+                    {done && correct && <CheckCircle2 size={14} className="ml-auto text-ok" />}
+                    {done && chosen && !correct && <XCircle size={14} className="ml-auto text-err" />}
                   </label>
                 );
               })}
             </div>
-            {done && <p className="mt-1 text-xs text-slate-600">{q.explanation}</p>}
+            {done && <p className="mt-1 text-xs text-ink-muted">{q.explanation}</p>}
           </li>
         ))}
       </ol>

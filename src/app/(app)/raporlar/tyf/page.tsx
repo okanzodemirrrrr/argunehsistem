@@ -15,14 +15,14 @@ import {
 } from "@/lib/tyf";
 
 const STATUS_STYLE: Record<TyfStatus, string> = {
-  "Boş": "bg-slate-100 text-slate-600 ring-slate-300",
-  "Taslak": "bg-amber-50 text-amber-800 ring-amber-200",
-  "Hazır": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "Boş": "bg-surface-2 text-ink-muted ring-line-strong",
+  "Taslak": "bg-warn/10 text-warn ring-warn/35",
+  "Hazır": "bg-ok/10 text-ok ring-ok/35",
 };
 const NAV_STYLE: Record<TyfStatus, string> = {
-  "Boş": "bg-white text-slate-600 ring-slate-300",
-  "Taslak": "bg-amber-100 text-amber-900 ring-amber-300",
-  "Hazır": "bg-emerald-600 text-white ring-emerald-600",
+  "Boş": "bg-surface text-ink-muted ring-line-strong",
+  "Taslak": "bg-warn/15 text-warn ring-warn/35",
+  "Hazır": "bg-ok text-on-accent ring-ok",
 };
 
 async function copyText(t: string) {
@@ -76,7 +76,7 @@ export default function TyfPage() {
 
   return (
     <div>
-      <Link href="/raporlar" className="mb-2 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft size={14} /> Raporlar</Link>
+      <Link href="/raporlar" className="mb-2 inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={14} /> Raporlar</Link>
       <PageHeader
         title="Teknik Yeterlilik Formu (TYF)"
         subtitle={questions.length ? `${ready}/${questions.length} soru hazır` : undefined}
@@ -91,22 +91,22 @@ export default function TyfPage() {
           </>
         }
       />
-      {questions.length > 0 && <div className="-mt-3 mb-4 h-1.5 rounded-full bg-slate-100" data-testid="tyf-progress"><div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${(ready / questions.length) * 100}%` }} /></div>}
+      {questions.length > 0 && <div className="-mt-3 mb-4 h-1.5 rounded-full bg-surface-2" data-testid="tyf-progress"><div className="h-1.5 rounded-full bg-ok" style={{ width: `${(ready / questions.length) * 100}%` }} /></div>}
 
       {missing && (
-        <div className="mb-4 flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div className="mb-4 flex items-start gap-2 rounded-md bg-warn/10 px-3 py-2 text-sm text-warn">
           <Database size={16} className="mt-0.5 shrink-0" />
           <span>TYF şablon tablosu bulunamadı. Supabase SQL Editor&apos;de <code>supabase/RUN_v2_hepsi.sql</code> dosyasını çalıştırın.</span>
         </div>
       )}
 
       <div className="mb-4 grid gap-3 lg:grid-cols-2">
-        <Card className="flex gap-3 border-teal-200 bg-teal-50/60 p-4 text-sm text-slate-700" data-testid="tyf-info">
-          <Info size={18} className="mt-0.5 shrink-0 text-teal-700" />
+        <Card className="flex gap-3 border-info/40 bg-info/10 p-4 text-sm text-ink" data-testid="tyf-info">
+          <Info size={18} className="mt-0.5 shrink-0 text-info" />
           <p>Kaynak: EH 2026 TYF Örnek Şablonu. Form dosya olarak yüklenmez, KYS&apos;de doldurulur. Sonuç puansız: başarılı/başarısız. Soru metinleri resmi şablondandır; yeni yıl şablonu çıkınca admin güncelleyebilir.</p>
         </Card>
-        <Card className="flex gap-3 border-red-300 bg-red-50 p-4 text-sm text-red-900">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-red-700" />
+        <Card className="flex gap-3 border-err/60 bg-err/10 p-4 text-sm text-err">
+          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-err" />
           <p className="font-medium">Piyasadan tümüyle hazır ürün/sistemle katılım diskalifiye sebebidir; SDR donanımı serbest, hazır SDR arayüzü yasak.</p>
         </Card>
       </div>
@@ -119,7 +119,7 @@ export default function TyfPage() {
             if (!qs.length) return null;
             return (
               <div key={g.key} className="mb-3">
-                <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{g.label}</div>
+                <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">{g.label}</div>
                 <div className="flex flex-wrap gap-1">
                   {qs.map((q) => {
                     const st = statusOf(q, answers.get(q.question_no));
@@ -133,7 +133,7 @@ export default function TyfPage() {
             );
           })}
           {questions.length > 0 && (
-            <div className="mt-2 space-y-0.5 text-[11px] text-slate-500">
+            <div className="mt-2 space-y-0.5 text-[11px] text-ink-muted">
               {(["Boş", "Taslak", "Hazır"] as TyfStatus[]).map((s) => <div key={s} className="flex items-center gap-1.5"><span className={clsx("h-3 w-3 rounded ring-1", NAV_STYLE[s])} />{s}</div>)}
             </div>
           )}
@@ -145,7 +145,7 @@ export default function TyfPage() {
             if (!qs.length) return null;
             return (
               <section key={g.key}>
-                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{g.label} <span className="font-normal">({qs[0].question_no}–{qs[qs.length - 1].question_no})</span></h2>
+                <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">{g.label} <span className="font-normal">({qs[0].question_no}–{qs[qs.length - 1].question_no})</span></h2>
                 <div className="space-y-3">
                   {qs.map((q) => (
                     <QuestionCard key={q.id} q={q} answer={answers.get(q.question_no)} equipment={eq} specsByEq={specsByEq}
@@ -237,20 +237,20 @@ function QuestionCard({
           <h3 className="font-semibold">Soru {q.question_no}</h3>
           <span className={clsx("rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset", STATUS_STYLE[status])} data-testid="tyf-status">{status}</span>
         </div>
-        <label className="flex items-center gap-1.5 text-xs text-slate-600">
-          <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={ready} onChange={(e) => schedule(values, e.target.checked, true)} aria-label={`Soru ${q.question_no} hazır`} />
+        <label className="flex items-center gap-1.5 text-xs text-ink-muted">
+          <input type="checkbox" className="h-4 w-4 accent-ok" checked={ready} onChange={(e) => schedule(values, e.target.checked, true)} aria-label={`Soru ${q.question_no} hazır`} />
           Hazır olarak işaretle
         </label>
       </div>
 
       {editTpl ? <TemplateEditor q={q} onSaved={onTplSaved} /> : (
         <p className="mt-1 text-sm leading-relaxed" data-testid="tyf-question">
-          <b className="text-slate-900">{q.title}</b>{q.help && <> <span className="text-slate-500">{q.help}</span></>}
+          <b className="text-ink">{q.title}</b>{q.help && <> <span className="text-ink-muted">{q.help}</span></>}
         </p>
       )}
 
       {q.warning && (
-        <div className="mt-2 flex gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-amber-200">
+        <div className="mt-2 flex gap-2 rounded-md bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn ring-1 ring-warn/35">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" /> <span>{q.warning}</span>
         </div>
       )}
@@ -261,31 +261,31 @@ function QuestionCard({
         ))}
         {typeof values._eski === "string" && values._eski && (
           <div>
-            <div className="mb-1 text-xs font-medium text-slate-500">Eski taslaktan taşınan cevap (KYS&apos;ye kopyalanmaz)</div>
-            <Textarea className="min-h-16 border-dashed bg-slate-50 text-sm" value={values._eski} onChange={(e) => set("_eski", e.target.value)} />
+            <div className="mb-1 text-xs font-medium text-ink-muted">Eski taslaktan taşınan cevap (KYS&apos;ye kopyalanmaz)</div>
+            <Textarea className="min-h-16 border-dashed bg-surface-2 text-sm" value={values._eski} onChange={(e) => set("_eski", e.target.value)} />
           </div>
         )}
       </div>
 
       {suggestBox && (
-        <div className="mt-3 rounded-md bg-slate-50 p-3 text-sm ring-1 ring-slate-200" data-testid="tyf-suggest-box">
-          <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-500">
+        <div className="mt-3 rounded-md bg-surface-2 p-3 text-sm ring-1 ring-line" data-testid="tyf-suggest-box">
+          <div className="mb-1 flex items-center justify-between text-xs font-medium text-ink-muted">
             Ekipmanlardan öneri (alanlara elle girin)
-            <button className="text-slate-400 hover:text-slate-700" onClick={() => setSuggestBox(null)} aria-label="Öneriyi kapat">✕</button>
+            <button className="text-ink-muted hover:text-ink" onClick={() => setSuggestBox(null)} aria-label="Öneriyi kapat">✕</button>
           </div>
-          <pre className="whitespace-pre-wrap font-sans text-slate-700">{suggestBox}</pre>
+          <pre className="whitespace-pre-wrap font-sans text-ink">{suggestBox}</pre>
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2 text-slate-400">
-          {state === "saving" || state === "dirty" ? "kaydediliyor…" : state === "error" ? <span className="text-red-600">kaydedilemedi</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-ink-muted">
+          {state === "saving" || state === "dirty" ? "kaydediliyor…" : state === "error" ? <span className="text-err">kaydedilemedi</span>
             : meta.by ? `Son düzenleyen: ${nameOf(meta.by)} · ${new Date(meta.at!).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}` : "Henüz düzenlenmedi"}
-          {msg && <span className={clsx(msg.tone === "ok" ? "text-teal-700" : msg.tone === "warn" ? "text-amber-700" : "font-medium text-red-600")} data-testid="tyf-msg">{msg.text}</span>}
+          {msg && <span className={clsx(msg.tone === "ok" ? "text-accent" : msg.tone === "warn" ? "text-warn" : "font-medium text-err")} data-testid="tyf-msg">{msg.text}</span>}
         </div>
         <div className="flex gap-1.5">
           {q.suggest && <Button size="sm" variant="secondary" onClick={suggest}><Sparkles size={14} /> Ekipmanlardan öner</Button>}
-          <Button size="sm" variant="secondary" onClick={copyAll} className={clsx(over.length > 0 && "border-red-300 text-red-700")}>
+          <Button size="sm" variant="secondary" onClick={copyAll} className={clsx(over.length > 0 && "border-err/60 text-err")}>
             <Copy size={14} /> {multi ? "Soruyu kopyala" : "Kopyala"}
           </Button>
         </div>
@@ -299,7 +299,7 @@ function FieldInput({ q, f, values, set, multi, onFlush }: {
 }) {
   const [copied, setCopied] = useState(false);
   const v = values[f.key];
-  const label = f.label && <div className="mb-1 text-xs font-medium text-slate-600">{f.label}</div>;
+  const label = f.label && <div className="mb-1 text-xs font-medium text-ink-muted">{f.label}</div>;
 
   if (f.type === "radio") return (
     <div role="radiogroup" aria-label={f.label ?? `Soru ${q.question_no} seçenekleri`}>
@@ -307,7 +307,7 @@ function FieldInput({ q, f, values, set, multi, onFlush }: {
       <div className="space-y-1">
         {f.options.map((o) => (
           <label key={o} className="flex cursor-pointer items-center gap-2 text-sm">
-            <input type="radio" name={`q${q.question_no}-${f.key}`} className="accent-teal-700" checked={v === o} onChange={() => set(f.key, o)} /> {o}
+            <input type="radio" name={`q${q.question_no}-${f.key}`} className="accent-accent" checked={v === o} onChange={() => set(f.key, o)} /> {o}
           </label>
         ))}
       </div>
@@ -318,11 +318,11 @@ function FieldInput({ q, f, values, set, multi, onFlush }: {
     const arr = Array.isArray(v) ? v : [];
     return (
       <fieldset>
-        <legend className="mb-1 text-xs font-semibold text-slate-700">{f.label}</legend>
+        <legend className="mb-1 text-xs font-semibold text-ink">{f.label}</legend>
         <div className="grid gap-1 sm:grid-cols-2">
           {f.options.map((o) => (
             <label key={o} className="flex cursor-pointer items-center gap-2 text-sm">
-              <input type="checkbox" className="h-4 w-4 accent-teal-700" checked={arr.includes(o)} aria-label={`${f.label}: ${o}`}
+              <input type="checkbox" className="h-4 w-4 accent-accent" checked={arr.includes(o)} aria-label={`${f.label}: ${o}`}
                 onChange={(e) => set(f.key, e.target.checked ? [...arr, o] : arr.filter((x) => x !== o))} /> {o}
             </label>
           ))}
@@ -339,9 +339,9 @@ function FieldInput({ q, f, values, set, multi, onFlush }: {
         {label}
         <div className="flex items-center gap-2">
           <Input className="h-9 w-48" inputMode="decimal" aria-label={f.label} value={s} onChange={(e) => set(f.key, e.target.value)} onBlur={onFlush} />
-          {f.unit && <span className="text-sm text-slate-500">{f.unit}</span>}
+          {f.unit && <span className="text-sm text-ink-muted">{f.unit}</span>}
         </div>
-        {bad && <div className="mt-1 text-xs text-amber-700">Sayı bekleniyor (virgül veya nokta kullanılabilir)</div>}
+        {bad && <div className="mt-1 text-xs text-warn">Sayı bekleniyor (virgül veya nokta kullanılabilir)</div>}
       </div>
     );
   }
@@ -357,19 +357,19 @@ function FieldInput({ q, f, values, set, multi, onFlush }: {
     <div>
       {label}
       <Textarea
-        className={clsx("text-sm", (max ?? 0) > 400 ? "min-h-32" : "min-h-20", f.internal && "border-dashed bg-slate-50", over && "border-red-400 focus:border-red-500")}
+        className={clsx("text-sm", (max ?? 0) > 400 ? "min-h-32" : "min-h-20", f.internal && "border-dashed bg-surface-2", over && "border-err focus:border-err")}
         aria-label={f.label ?? `Soru ${q.question_no} cevabı`} value={s} onChange={(e) => set(f.key, e.target.value)} onBlur={onFlush}
       />
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2 text-xs">
-        <span className="text-slate-500">{f.note}</span>
+        <span className="text-ink-muted">{f.note}</span>
         <div className="flex shrink-0 items-center gap-2">
           {max !== null && (
-            <span className={clsx("tabular-nums", over ? "font-semibold text-red-600" : "text-slate-500")} data-testid={`count-${f.key}`}>
+            <span className={clsx("tabular-nums", over ? "font-semibold text-err" : "text-ink-muted")} data-testid={`count-${f.key}`}>
               {s.length} / {max}{over ? ` (${s.length - max} fazla)` : ""}
             </span>
           )}
           {multi && !f.internal && plain && (
-            <button type="button" className={clsx("inline-flex items-center gap-1 rounded px-1.5 py-0.5 ring-1", over ? "text-red-700 ring-red-300" : "text-slate-600 ring-slate-300 hover:bg-slate-50")}
+            <button type="button" className={clsx("inline-flex items-center gap-1 rounded px-1.5 py-0.5 ring-1", over ? "text-err ring-err/35" : "text-ink-muted ring-line-strong hover:bg-surface-2")}
               onClick={async () => { await copyText(plain); setCopied(true); setTimeout(() => setCopied(false), 1500); }} title={over ? "Limit aşıldı; KYS kabul etmeyebilir" : "Bu alanı kopyala"}>
               {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? (over ? "Kopyalandı (limit aşıldı!)" : "Kopyalandı") : "Kopyala"}
             </button>
@@ -394,21 +394,21 @@ function ImageField({ q, f, path, set }: { q: TyfQuestion; f: TyfField & { type:
   }
   return (
     <div>
-      <div className="mb-1 text-xs font-medium text-slate-600">{f.label}</div>
+      <div className="mb-1 text-xs font-medium text-ink-muted">{f.label}</div>
       {path ? (
         <div className="flex items-start gap-3">
           {/* İmzalı (kısa ömürlü) URL olduğu için next/image optimizasyonu kullanılmıyor */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={f.label} className="max-h-48 rounded border border-slate-200" /></a> : <Spinner />}
-          <button type="button" onClick={() => set(f.key, undefined)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Görseli kaldır"><Trash2 size={15} /></button>
+          {url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={f.label} className="max-h-48 rounded border border-line" /></a> : <Spinner />}
+          <button type="button" onClick={() => set(f.key, undefined)} className="rounded p-1 text-ink-muted hover:bg-err/10 hover:text-err" aria-label="Görseli kaldır"><Trash2 size={15} /></button>
         </div>
       ) : (
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-600 hover:border-teal-500">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-line-strong px-3 py-2 text-sm text-ink-muted hover:border-accent">
           {busy ? <Spinner /> : <ImagePlus size={16} />} Görsel yükle
           <input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       )}
-      <p className="mt-1 text-xs text-slate-500">Özel depoda saklanır; KYS&apos;ye ayrıca yüklenmelidir.</p>
+      <p className="mt-1 text-xs text-ink-muted">Özel depoda saklanır; KYS&apos;ye ayrıca yüklenmelidir.</p>
       <ErrorText>{err}</ErrorText>
     </div>
   );
@@ -433,22 +433,22 @@ function TemplateEditor({ q, onSaved }: { q: TyfQuestion; onSaved: (q: TyfQuesti
     setOk(true);
   }
   return (
-    <div className="mt-2 space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200" data-testid="tyf-template-editor">
-      <div className="text-xs font-medium text-slate-500">Şablon (sadece admin görür)</div>
+    <div className="mt-2 space-y-2 rounded-md bg-surface-2 p-3 ring-1 ring-line" data-testid="tyf-template-editor">
+      <div className="text-xs font-medium text-ink-muted">Şablon (sadece admin görür)</div>
       <Textarea className="min-h-14 text-sm font-semibold" aria-label="Soru metni" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} />
       <Textarea className="min-h-14 text-sm" aria-label="Yardım metni" value={d.help} onChange={(e) => setD({ ...d, help: e.target.value })} />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs text-slate-600">Karakter limiti {hasPrimary ? "(ana metin alanı)" : "(bu soruda ana metin alanı yok)"}</label>
+        <label className="text-xs text-ink-muted">Karakter limiti {hasPrimary ? "(ana metin alanı)" : "(bu soruda ana metin alanı yok)"}</label>
         <Input className="h-8 w-24" inputMode="numeric" aria-label="Karakter limiti" value={d.char_limit} onChange={(e) => setD({ ...d, char_limit: e.target.value.replace(/\D/g, "") })} />
       </div>
       <Textarea className="min-h-12 text-xs" placeholder="Uyarı notu (isteğe bağlı)" value={d.warning} onChange={(e) => setD({ ...d, warning: e.target.value })} />
       <details>
-        <summary className="cursor-pointer text-xs text-slate-500">Alan tanımları (JSON, ileri düzey)</summary>
+        <summary className="cursor-pointer text-xs text-ink-muted">Alan tanımları (JSON, ileri düzey)</summary>
         <Textarea className="mt-1 min-h-40 font-mono text-xs" value={d.fields} onChange={(e) => setD({ ...d, fields: e.target.value })} />
       </details>
       <div className="flex items-center gap-2">
         <Button size="sm" onClick={save}><Save size={14} /> Şablonu kaydet</Button>
-        {ok && <span className="text-xs text-teal-700">Kaydedildi</span>}
+        {ok && <span className="text-xs text-accent">Kaydedildi</span>}
       </div>
       <ErrorText>{err}</ErrorText>
     </div>

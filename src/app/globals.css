@@ -1,33 +1,105 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* =====================================================================
+   ARGUN EH teması — TEK renk kaynağı (logodan alındı).
+   Tailwind sınıfları: bg-canvas, bg-surface, text-ink, text-accent, ring-ok …
+   PDF/yazdırma bu temayı kullanmaz (src/app/api/pdf kendi açık stilini taşır).
+   ===================================================================== */
+@theme {
+  --color-canvas: #070707;        /* --bg: ana zemin (logonun siyahı) */
+  --color-field: #0f0f0f;         /* giriş alanları */
+  --color-surface: #111111;       /* kart */
+  --color-surface-2: #181818;     /* yükseltilmiş kart / hover */
+  --color-line: #2a2a2a;          /* çelik gri çizgi */
+  --color-line-strong: #3a3a3a;
+
+  --color-ink: #e6e0d4;           /* kemik/taş: logo yazısı */
+  --color-ink-muted: #9a9488;
+  --color-ink-faint: #6b665d;     /* sadece dekoratif / pasif; metinde kullanmayın (AA altı) */
+
+  --color-accent: #ff7a1a;        /* ana turuncu */
+  --color-accent-hover: #ff8f3d;
+  --color-accent-pressed: #e0640a;
+  --color-on-accent: #0a0a0a;     /* turuncu üstü yazı */
+  --color-ember: #c2410c;         /* yanık turuncu: çerçeve, ikincil vurgu */
+  --color-glow: rgba(255, 122, 26, 0.18);
+
+  --color-ok: #6fbf73;
+  --color-warn: #ffc145;
+  --color-err: #ff4d4d;
+  --color-info: #8db4d6;
+
+  --color-ed: #ffb347;            /* Elektronik Destek: kehribar */
+  --color-et: #ff5a1f;            /* Elektronik Taarruz: sıcak kırmızı-turuncu */
+
+  --color-chip: #2a2a2a;          /* kod/ekipman rozeti */
+  --color-chip-ink: #d8d2c4;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-chakra), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-body {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+:root { color-scheme: dark; }
+
+html, body { background: var(--color-canvas); color: var(--color-ink); }
+body { font-family: var(--font-sans); }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0.01em; }
+
+::selection { background: rgba(255, 122, 26, 0.35); color: var(--color-ink); }
+
+/* Odak halkası: turuncu 2 px + 2 px boşluk (klavye ile gezinmede) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-/* Zengin metin içeriği (editör ve okuma görünümü) */
-.prose-argun { line-height: 1.6; color: #0f172a; font-size: 15px; }
+/* Bağlantılar: metin içindeki çıplak <a>'lar turuncu */
+a:where(:not([class])) { color: var(--color-accent); }
+a:where(:not([class])):visited { color: var(--color-ember); }
+
+/* Yerel kontroller (tarih seçici, onay kutusu, seçim listesi) koyu temaya uysun */
+input, select, textarea { color-scheme: dark; accent-color: var(--color-accent); }
+select option { background: var(--color-field); color: var(--color-ink); }
+input::placeholder, textarea::placeholder { color: var(--color-ink-muted); opacity: 0.75; }
+
+/* İnce kaydırma çubuğu */
+* { scrollbar-color: var(--color-line-strong) transparent; }
+
+/* Kart köşe vurgusu (logodaki kesik çerçeve, çok hafif) */
+.tech-corner { position: relative; }
+.tech-corner::before {
+  content: ""; position: absolute; top: -1px; left: -1px; width: 14px; height: 14px; pointer-events: none;
+  border-top: 2px solid var(--color-ember); border-left: 2px solid var(--color-ember); border-top-left-radius: 10px;
+}
+
+/* Giriş sayfası logo parıltısı */
+.logo-glow { filter: drop-shadow(0 0 28px rgba(255, 122, 26, 0.22)); }
+
+/* Geçişler: 150 ms; hareket azaltma tercihinde kapalı */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Zengin metin içeriği (editör ve okuma görünümü) — koyu tema */
+.prose-argun { line-height: 1.6; color: var(--color-ink); font-size: 15px; }
 .prose-argun > * + * { margin-top: 0.6em; }
 .prose-argun h1 { font-size: 1.5em; font-weight: 700; margin-top: 1em; }
 .prose-argun h2 { font-size: 1.25em; font-weight: 650; margin-top: 1em; }
 .prose-argun h3 { font-size: 1.1em; font-weight: 600; margin-top: 0.8em; }
 .prose-argun ul { list-style: disc; padding-left: 1.4em; }
 .prose-argun ol { list-style: decimal; padding-left: 1.4em; }
-.prose-argun a { color: #0f766e; text-decoration: underline; }
-.prose-argun blockquote { border-left: 3px solid #cbd5e1; padding-left: 0.8em; color: #475569; }
-.prose-argun code { background: #f1f5f9; padding: 0.1em 0.3em; border-radius: 4px; font-family: var(--font-geist-mono), monospace; font-size: 0.9em; }
-.prose-argun pre { background: #0f172a; color: #e2e8f0; padding: 0.8em 1em; border-radius: 6px; overflow-x: auto; }
+.prose-argun a { color: var(--color-accent); text-decoration: underline; }
+.prose-argun blockquote { border-left: 3px solid var(--color-ember); padding-left: 0.8em; color: var(--color-ink-muted); }
+.prose-argun code { background: var(--color-chip); color: var(--color-chip-ink); padding: 0.1em 0.3em; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; }
+.prose-argun pre { background: #0a0a0a; color: var(--color-ink); border: 1px solid var(--color-line); padding: 0.8em 1em; border-radius: 6px; overflow-x: auto; }
 .prose-argun pre code { background: none; padding: 0; color: inherit; }
 .prose-argun img { max-width: 100%; height: auto; border-radius: 4px; }
-.prose-argun img.ProseMirror-selectednode { outline: 3px solid #14b8a6; }
+.prose-argun img.ProseMirror-selectednode { outline: 3px solid var(--color-accent); }
 .prose-argun table { border-collapse: collapse; width: 100%; table-layout: fixed; }
-.prose-argun th, .prose-argun td { border: 1px solid #cbd5e1; padding: 4px 8px; vertical-align: top; position: relative; }
-.prose-argun th { background: #f1f5f9; font-weight: 600; text-align: left; }
-.prose-argun .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(20, 184, 166, 0.15); pointer-events: none; }
-.prose-argun .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #14b8a6; pointer-events: none; }
+.prose-argun th, .prose-argun td { border: 1px solid var(--color-line-strong); padding: 4px 8px; vertical-align: top; position: relative; }
+.prose-argun th { background: var(--color-surface-2); font-weight: 600; text-align: left; }
+.prose-argun .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--color-glow); pointer-events: none; }
+.prose-argun .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--color-accent); pointer-events: none; }
 .ProseMirror { outline: none; min-height: 50vh; }
-.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #94a3b8; float: left; height: 0; pointer-events: none; }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-ink-muted); float: left; height: 0; pointer-events: none; }

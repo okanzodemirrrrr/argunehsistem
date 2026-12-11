@@ -100,10 +100,10 @@ export function DeadlinesPanel({ rows, backup, reload }: { rows: Deadline[]; bac
 
   return (
     <Card className="overflow-hidden" data-testid="deadlines-panel">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
         <div>
           <h2 className="font-semibold">Takvim</h2>
-          <p className="mt-0.5 flex items-start gap-1 text-xs text-amber-700">
+          <p className="mt-0.5 flex items-start gap-1 text-xs text-warn">
             <AlertTriangle size={13} className="mt-px shrink-0" />
             {year || "2026"} şartnamesine göre (Tablo 2).{allPast ? " Bu tarihler geçti; yeni yılın şartnamesi çıkınca güncelle." : " Şartname değişirse güncelle."}
           </p>
@@ -124,17 +124,17 @@ export function DeadlinesPanel({ rows, backup, reload }: { rows: Deadline[]; bac
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm" data-testid="deadlines">
-          <thead className="bg-slate-50 text-left text-xs text-slate-500">
+          <thead className="bg-surface-2 text-left text-xs text-ink-muted">
             <tr><th className="px-4 py-2 font-medium">Tarih</th><th className="px-2 font-medium">Açıklama</th><th className="px-2 font-medium">Tür</th><th className="px-2 text-right font-medium">Durum</th><th /></tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {rows.map((d) => {
               const left = daysLeft(endOf(d));
               const startLeft = daysLeft(d.date);
               const past = left !== null && left < 0;
               const ongoing = !!d.date_end && startLeft !== null && startLeft <= 0 && !past;
               if (edit === d.id) return (
-                <tr key={d.id} className="bg-teal-50/40">
+                <tr key={d.id} className="bg-accent/10">
                   <td colSpan={5} className="px-4 py-3">
                     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                       <Field label="Açıklama" className="sm:col-span-2"><Input className="h-8" value={draft.label ?? ""} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></Field>
@@ -153,41 +153,41 @@ export function DeadlinesPanel({ rows, backup, reload }: { rows: Deadline[]; bac
                 </tr>
               );
               return (
-                <tr key={d.id} className={clsx(past && "text-slate-400")} data-kind={d.kind}>
+                <tr key={d.id} className={clsx(past && "text-ink-muted")} data-kind={d.kind}>
                   <td className="whitespace-nowrap px-4 py-2 tabular-nums">{deadlineText(d)}</td>
                   <td className="px-2 py-2">
-                    <span className={clsx(!past && "font-medium text-slate-800")}>{d.label}</span>
-                    {d.note && <div className="text-xs text-slate-500">{d.note}</div>}
+                    <span className={clsx(!past && "font-medium text-ink")}>{d.label}</span>
+                    {d.note && <div className="text-xs text-ink-muted">{d.note}</div>}
                   </td>
                   <td className="whitespace-nowrap px-2 py-2 text-xs">{DEADLINE_KINDS[d.kind]}</td>
                   <td className="whitespace-nowrap px-2 py-2 text-right">
                     <span className={clsx("rounded px-1.5 py-0.5 text-xs font-medium",
-                      past ? "bg-slate-100 text-slate-500" : ongoing ? "bg-amber-50 text-amber-800" : left !== null && left <= 14 ? "bg-red-50 text-red-700" : "bg-teal-50 text-teal-800")}>
+                      past ? "bg-surface-2 text-ink-muted" : ongoing ? "bg-warn/10 text-warn" : left !== null && left <= 14 ? "bg-err/10 text-err" : "bg-accent/10 text-accent")}>
                       {ongoing ? "devam ediyor" : daysLabel(d.date_end && startLeft !== null && startLeft > 0 ? startLeft : left)}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-2 text-right">
-                    <button title={d.updated_by ? `Son düzenleyen: ${nameOf(d.updated_by)}` : "Düzenle"} onClick={() => { setErr(""); setEdit(d.id); setDraft(d); }} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={`${d.label} düzenle`}><Pencil size={14} /></button>
-                    <button onClick={() => remove(d)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`${d.label} sil`}><Trash2 size={14} /></button>
+                    <button title={d.updated_by ? `Son düzenleyen: ${nameOf(d.updated_by)}` : "Düzenle"} onClick={() => { setErr(""); setEdit(d.id); setDraft(d); }} className="rounded p-1 text-ink-muted hover:bg-surface-2 hover:text-ink" aria-label={`${d.label} düzenle`}><Pencil size={14} /></button>
+                    <button onClick={() => remove(d)} className="rounded p-1 text-ink-muted hover:bg-err/10 hover:text-err" aria-label={`${d.label} sil`}><Trash2 size={14} /></button>
                   </td>
                 </tr>
               );
             })}
-            {!rows.length && <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-slate-500">Takvimde tarih yok. &quot;Satır ekle&quot; ile ekleyin.</td></tr>}
+            {!rows.length && <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-ink-muted">Takvimde tarih yok. &quot;Satır ekle&quot; ile ekleyin.</td></tr>}
           </tbody>
         </table>
       </div>
 
-      <div className="space-y-1 border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-        <div className="font-medium text-slate-700">Süreç kapıları (şartname)</div>
-        <div className="flex items-center gap-1.5"><ArrowRight size={12} className="text-teal-600" /> {GATES.tyf_result}.</div>
-        <div className="flex items-center gap-1.5"><ArrowRight size={12} className="text-teal-600" /> {GATES.ktr_result}.</div>
+      <div className="space-y-1 border-t border-line bg-surface-2 px-4 py-3 text-xs text-ink-muted">
+        <div className="font-medium text-ink">Süreç kapıları (şartname)</div>
+        <div className="flex items-center gap-1.5"><ArrowRight size={12} className="text-accent" /> {GATES.tyf_result}.</div>
+        <div className="flex items-center gap-1.5"><ArrowRight size={12} className="text-accent" /> {GATES.ktr_result}.</div>
       </div>
 
       <Modal open={shiftOpen} onClose={() => setShiftOpen(false)} title="Tarihleri yeni yıla kaydır">
         <div className="space-y-3 text-sm">
           <p>Takvimdeki <b>tüm</b> tarihler (aralıklar ve &quot;Ağustos–Eylül 2026&quot; gibi metinlerdeki yıl dahil) girdiğiniz yıl kadar ileri alınır.</p>
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">Gün ve ay aynı kalır; yeni şartname çıkınca tarihleri tek tek kontrol edin. Kaydırmadan önce takvimin kopyası saklanır, &quot;Kaydırmayı geri al&quot; ile eski haline dönebilirsiniz.</p>
+          <p className="rounded-md bg-warn/10 px-3 py-2 text-warn">Gün ve ay aynı kalır; yeni şartname çıkınca tarihleri tek tek kontrol edin. Kaydırmadan önce takvimin kopyası saklanır, &quot;Kaydırmayı geri al&quot; ile eski haline dönebilirsiniz.</p>
           <Field label="Kaç yıl ileri?"><Input inputMode="numeric" className="w-24" aria-label="Yıl farkı" value={years} onChange={(e) => setYears(e.target.value.replace(/\D/g, ""))} /></Field>
           {err && <ErrorText>{err}</ErrorText>}
           <div className="flex gap-2">
@@ -206,8 +206,8 @@ function Timeline({ rows }: { rows: Deadline[] }) {
   const dated = rows.filter((d) => d.date || d.date_text);
   if (!dated.length) return null;
   return (
-    <div className="overflow-x-auto px-4 pb-2 pt-4" data-testid="timeline">
-      {!next && <p className="mb-2 text-xs text-slate-500">Yaklaşan tarih yok: takvimdeki tüm tarihler geçti.</p>}
+    <div className="overflow-x-auto px-4 pb-2 pt-4" data-testid="timeline" tabIndex={0} aria-label="Takvim zaman çizelgesi">
+      {!next && <p className="mb-2 text-xs text-ink-muted">Yaklaşan tarih yok: takvimdeki tüm tarihler geçti.</p>}
       <ol className="relative flex min-w-max gap-0">
         {dated.map((d, i) => {
           const left = daysLeft(endOf(d));
@@ -217,12 +217,12 @@ function Timeline({ rows }: { rows: Deadline[] }) {
             <li key={d.id} className={clsx("relative w-36 shrink-0 pr-2", past && !isNext && "opacity-45")} data-next={isNext ? "true" : undefined}>
               <div className="flex items-center">
                 <span className={clsx("relative z-10 h-3 w-3 shrink-0 rounded-full border-2",
-                  isNext ? "h-4 w-4 border-orange-500 bg-orange-400 ring-4 ring-orange-100" : past ? "border-slate-300 bg-slate-200" : "border-teal-500 bg-white")} />
-                {i < dated.length - 1 && <span className={clsx("h-0.5 flex-1", past ? "bg-slate-200" : "bg-teal-200")} />}
+                  isNext ? "h-4 w-4 border-accent bg-accent ring-4 ring-accent/20" : past ? "border-line-strong bg-line" : "border-ink-muted bg-surface")} />
+                {i < dated.length - 1 && <span className={clsx("h-0.5 flex-1", past ? "bg-line" : "bg-line-strong")} />}
               </div>
-              <div className={clsx("mt-1.5 text-[11px] tabular-nums", isNext ? "font-semibold text-orange-700" : "text-slate-500")}>{d.date_text ?? deadlineText({ ...d, time_text: null })}</div>
-              <div className={clsx("text-xs leading-snug", isNext ? "font-semibold text-slate-900" : "text-slate-700")}>{DEADLINE_KINDS[d.kind] === "Diğer" ? d.label : DEADLINE_KINDS[d.kind]}</div>
-              {isNext && <div className="text-[11px] font-medium text-orange-700">{daysLabel(left)}</div>}
+              <div className={clsx("mt-1.5 text-[11px] tabular-nums", isNext ? "font-semibold text-accent" : "text-ink-muted")}>{d.date_text ?? deadlineText({ ...d, time_text: null })}</div>
+              <div className={clsx("text-xs leading-snug", isNext ? "font-semibold text-ink" : "text-ink")}>{DEADLINE_KINDS[d.kind] === "Diğer" ? d.label : DEADLINE_KINDS[d.kind]}</div>
+              {isNext && <div className="text-[11px] font-medium text-accent">{daysLabel(left)}</div>}
             </li>
           );
         })}

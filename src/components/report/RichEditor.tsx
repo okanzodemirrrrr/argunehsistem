@@ -36,20 +36,20 @@ function Btn({ on, active, title, children, disabled }: { on: () => void; active
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={on}
-      className={clsx("rounded p-1.5 text-slate-700 hover:bg-slate-200 disabled:opacity-30", active && "bg-slate-200 text-teal-800")}
+      className={clsx("rounded p-1.5 text-ink hover:bg-line disabled:opacity-30", active && "bg-line text-accent")}
     >
       {children}
     </button>
   );
 }
 
-const Sep = () => <span className="mx-1 h-5 w-px bg-slate-300" />;
+const Sep = () => <span className="mx-1 h-5 w-px bg-line-strong" />;
 
 function Toolbar({ editor, onImage }: { editor: Editor; onImage: () => void }) {
   const c = () => editor.chain().focus();
   const inTable = editor.isActive("table");
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-line bg-surface-2 px-2 py-1">
       <Btn title="Geri al" on={() => c().undo().run()} disabled={!editor.can().undo()}><Undo2 size={16} /></Btn>
       <Btn title="Yinele" on={() => c().redo().run()} disabled={!editor.can().redo()}><Redo2 size={16} /></Btn>
       <Sep />
@@ -85,8 +85,8 @@ function Toolbar({ editor, onImage }: { editor: Editor; onImage: () => void }) {
         <>
           <Btn title="Satır ekle" on={() => c().addRowAfter().run()}><Rows3 size={16} /></Btn>
           <Btn title="Sütun ekle" on={() => c().addColumnAfter().run()}><Columns3 size={16} /></Btn>
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => c().deleteRow().run()} className="rounded px-1.5 py-1 text-xs text-slate-700 hover:bg-slate-200">Satır sil</button>
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => c().deleteColumn().run()} className="rounded px-1.5 py-1 text-xs text-slate-700 hover:bg-slate-200">Sütun sil</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => c().deleteRow().run()} className="rounded px-1.5 py-1 text-xs text-ink hover:bg-line">Satır sil</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => c().deleteColumn().run()} className="rounded px-1.5 py-1 text-xs text-ink hover:bg-line">Sütun sil</button>
           <Btn title="Tabloyu sil" on={() => c().deleteTable().run()}><Trash2 size={16} /></Btn>
         </>
       )}
@@ -125,7 +125,7 @@ export function RichEditor({
     ],
     content,
     editorProps: {
-      attributes: { class: "prose-argun px-6 py-5" },
+      attributes: { class: "prose-argun px-6 py-5", "aria-label": "Bölüm içeriği", role: "textbox", "aria-multiline": "true" },
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
         if (files.length) {
@@ -170,7 +170,7 @@ export function RichEditor({
 
   if (!editor) return <div className="h-96" />;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
+    <div className="rounded-lg border border-line bg-surface">
       {editable && <Toolbar editor={editor} onImage={() => fileRef.current?.click()} />}
       <input
         ref={fileRef}

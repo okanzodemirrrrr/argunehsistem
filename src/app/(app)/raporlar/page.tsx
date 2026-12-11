@@ -86,7 +86,7 @@ export default function Reports() {
       desc: "Editör + PDF. Resmî şablon: 7 bölüm, 100 puan + 5 puan rapor düzeni.",
       info: "KTR puanı yarışma puanının %15'i, video %15'i, görevler %70'i (rapor + video toplam %30).",
       pct: ktrProg.pct / 100,
-      detail: <><span data-testid="section-progress">{ktrProg.done}/{ktrProg.total} bölüm tamam</span> · <span className={clsx(ktr && ktrPages > ktr.page_limit && "font-semibold text-red-600")}>~{ktrPages.toFixed(1)}/{ktr?.page_limit ?? 25} sayfa</span></>,
+      detail: <><span data-testid="section-progress">{ktrProg.done}/{ktrProg.total} bölüm tamam</span> · <span className={clsx(ktr && ktrPages > ktr.page_limit && "font-semibold text-err")}>~{ktrPages.toFixed(1)}/{ktr?.page_limit ?? 25} sayfa</span></>,
       last: latest(ktr ? secs.filter((s) => s.report_id === ktr.id) : []),
     },
     Video: {
@@ -103,7 +103,7 @@ export default function Reports() {
       <PageHeader title="Raporlar" subtitle="TEKNOFEST teslim adımları, teslim tarihine göre sıralı" actions={<Button variant="secondary" onClick={() => setOpen(true)}><Plus size={16} /> Ek rapor</Button>} />
 
       {missing && (
-        <div className="mb-4 flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div className="mb-4 flex items-start gap-2 rounded-md bg-warn/10 px-3 py-2 text-sm text-warn">
           <Database size={16} className="mt-0.5 shrink-0" />
           <span>Veritabanı güncellemesi henüz çalıştırılmamış: takvim, TYF ve video verileri yok. Supabase SQL Editor&apos;de <code>supabase/RUN_v2_hepsi.sql</code> dosyasını çalıştırın.</span>
         </div>
@@ -116,7 +116,7 @@ export default function Reports() {
               <DocCard {...cards[k]} step={i + 1} deadline={dueOf(k)} next={order[i + 1] ? cards[order[i + 1]].code : null} />
             </div>
             {i < order.length - 1 && (
-              <div className="flex shrink-0 items-center justify-center text-teal-500" aria-hidden>
+              <div className="flex shrink-0 items-center justify-center text-accent" aria-hidden>
                 <ArrowDown size={22} className="lg:hidden" /><ArrowRight size={22} className="hidden lg:block" />
               </div>
             )}
@@ -128,15 +128,15 @@ export default function Reports() {
         <DeadlinesPanel rows={deadlines} backup={backup} reload={reloadDeadlines} />
         {others.length > 0 && (
           <div>
-            <h2 className="mb-2 text-sm font-semibold text-slate-700">Ek raporlar</h2>
+            <h2 className="mb-2 text-sm font-semibold text-ink">Ek raporlar</h2>
             <div className="space-y-2">
               {others.map((r) => {
                 const prog = sectionProgress(secs.filter((s) => s.report_id === r.id), r.code);
                 return (
                   <Link key={r.id} href={`/raporlar/${r.id}`}>
-                    <Card className="p-3 hover:border-teal-400">
-                      <div className="flex justify-between text-sm"><span className="font-medium">{r.code} · {r.title}</span>{r.due_date && <span className="text-xs text-slate-500">{fmtDate(r.due_date)}</span>}</div>
-                      <div className="text-xs text-slate-500">{prog.done}/{prog.total} bölüm tamam</div>
+                    <Card className="p-3 hover:border-accent">
+                      <div className="flex justify-between text-sm"><span className="font-medium">{r.code} · {r.title}</span>{r.due_date && <span className="text-xs text-ink-muted">{fmtDate(r.due_date)}</span>}</div>
+                      <div className="text-xs text-ink-muted">{prog.done}/{prog.total} bölüm tamam</div>
                     </Card>
                   </Link>
                 );
@@ -175,45 +175,45 @@ function DocCard({ href, icon: Icon, code, title, desc, info, pct, detail, last,
   const p = Math.round(pct * 100);
   return (
     <Link href={href} data-testid={`doc-card-${code}`} className="block h-full">
-      <Card className="relative flex h-full flex-col p-4 pt-5 hover:border-teal-400">
-        <span className="absolute -left-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-teal-300 ring-4 ring-white" data-testid="step-badge">{step}</span>
+      <Card className="relative flex h-full flex-col p-4 pt-5 hover:border-accent">
+        <span className="absolute -left-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-canvas text-sm font-bold text-accent ring-4 ring-canvas" data-testid="step-badge">{step}</span>
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-slate-900 p-1.5 text-teal-300"><Icon size={18} /></span>
+            <span className="rounded-md bg-canvas p-1.5 text-accent"><Icon size={18} /></span>
             <div>
               <div className="font-semibold">{code}</div>
-              <div className="text-xs text-slate-500">{title}</div>
+              <div className="text-xs text-ink-muted">{title}</div>
             </div>
           </div>
           <span className={clsx("rounded px-1.5 py-0.5 text-xs font-medium",
-            status === "Tamamlandı" ? "bg-emerald-50 text-emerald-700" : status === "Devam ediyor" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>{status}</span>
+            status === "Tamamlandı" ? "bg-ok/10 text-ok" : status === "Devam ediyor" ? "bg-warn/10 text-warn" : "bg-surface-2 text-ink-muted")}>{status}</span>
         </div>
-        <p className="mt-2 text-sm text-slate-600">{desc}</p>
-        {info && <p className="mt-1.5 rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">{info}</p>}
+        <p className="mt-2 text-sm text-ink-muted">{desc}</p>
+        {info && <p className="mt-1.5 rounded bg-surface-2 px-2 py-1 text-xs text-ink-muted">{info}</p>}
 
-        <div className="mt-3 rounded-md border border-slate-200 px-2.5 py-2" data-testid="due">
-          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Teslim</div>
+        <div className="mt-3 rounded-md border border-line px-2.5 py-2" data-testid="due">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">Teslim</div>
           {deadline?.date ? (
             <>
-              <div className={clsx("text-sm font-medium", past ? "text-slate-400" : "text-slate-800")}>{deadlineText(deadline)}</div>
+              <div className={clsx("text-sm font-medium", past ? "text-ink-muted" : "text-ink")}>{deadlineText(deadline)}</div>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                 {past ? (
-                  <span className="rounded bg-slate-200 px-1.5 py-0.5 font-medium text-slate-600" data-testid="days">Geçti</span>
+                  <span className="rounded bg-line px-1.5 py-0.5 font-medium text-ink-muted" data-testid="days">Geçti</span>
                 ) : (
-                  <span className={clsx("rounded px-1.5 py-0.5 font-medium", left !== null && left <= 14 ? "bg-red-50 text-red-700" : "bg-teal-50 text-teal-800")} data-testid="days">{daysLabel(left)}</span>
+                  <span className={clsx("rounded px-1.5 py-0.5 font-medium", left !== null && left <= 14 ? "bg-err/10 text-err" : "bg-accent/10 text-accent")} data-testid="days">{daysLabel(left)}</span>
                 )}
-                <span className="text-slate-400">{deadline.date.slice(0, 4)} takvimi</span>
+                <span className="text-ink-muted">{deadline.date.slice(0, 4)} takvimi</span>
               </div>
             </>
-          ) : <div className="text-sm text-slate-400">Takvimde bu tür için tarih yok</div>}
+          ) : <div className="text-sm text-ink-muted">Takvimde bu tür için tarih yok</div>}
         </div>
 
         <div className="mt-3">
-          <div className="flex justify-between text-xs text-slate-500"><span>{detail}</span><span className="font-medium text-slate-700">%{p}</span></div>
-          <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-teal-600" style={{ width: `${p}%` }} /></div>
+          <div className="flex justify-between text-xs text-ink-muted"><span>{detail}</span><span className="font-medium text-ink">%{p}</span></div>
+          <div className="mt-1 h-1.5 rounded-full bg-surface-2"><div className="h-1.5 rounded-full bg-accent" style={{ width: `${p}%` }} /></div>
         </div>
-        <div className="mt-2 text-xs text-slate-500">Son düzenleyen: {last?.updated_by ? nameOf(last.updated_by) : "—"}</div>
-        <div className="mt-auto flex items-center gap-1 border-t border-slate-100 pt-2 text-xs text-teal-800">
+        <div className="mt-2 text-xs text-ink-muted">Son düzenleyen: {last?.updated_by ? nameOf(last.updated_by) : "—"}</div>
+        <div className="mt-auto flex items-center gap-1 border-t border-line pt-2 text-xs text-accent">
           <ArrowRight size={12} />
           <span>{next ? <>Sonraki adım: <b>{next}</b> · bu aşamada başarılı olmak gerekir</> : "Ardından finalist takımlar açıklanır"}</span>
         </div>

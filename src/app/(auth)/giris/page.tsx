@@ -36,10 +36,10 @@ export default function LoginPage() {
       <Button type="submit" disabled={busy} className="w-full">
         {busy ? "Giriş yapılıyor…" : "Giriş yap"}
       </Button>
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-ink-muted">
         Hesabı takım kaptanı açar. Kayıt yoktur.
         <br />
-        <Link href="/kurulum" className="text-slate-400 hover:underline">İlk kurulum</Link>
+        <Link href="/kurulum" className="text-ink-muted hover:underline">İlk kurulum</Link>
       </p>
     </form>
   );

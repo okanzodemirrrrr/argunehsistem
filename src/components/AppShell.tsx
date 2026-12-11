@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X, Radio, Scale } from "lucide-react";
@@ -92,8 +93,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="font-medium">Bu hesabın takım üyeliği yok.</p>
-        <p className="text-sm text-slate-500">Takım kaptanından sizi Üyeler sayfasından eklemesini isteyin.</p>
-        <button onClick={signOut} className="text-sm text-teal-700 underline">Çıkış yap</button>
+        <p className="text-sm text-ink-muted">Takım kaptanından sizi Üyeler sayfasından eklemesini isteyin.</p>
+        <button onClick={signOut} className="text-sm text-accent underline">Çıkış yap</button>
       </div>
     );
 
@@ -106,9 +107,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           key={href}
           href={href}
           className={clsx(
-            "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm",
-            isActive(href) ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
+            "relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors duration-150",
+            isActive(href)
+              ? "bg-glow text-ink before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-accent"
+              : "text-ink-muted hover:bg-surface-2 hover:text-ink"
           )}
+          aria-current={isActive(href) ? "page" : undefined}
         >
           <Icon size={17} /> {label}
         </Link>
@@ -119,34 +123,39 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AppCtx.Provider value={ctx}>
       <div className="flex min-h-screen">
-        <aside className="hidden w-56 shrink-0 flex-col bg-slate-900 md:flex">
-          <div className="px-6 py-5">
-            <div className="text-lg font-bold tracking-wider text-white">ARGUN EH</div>
-            <div className="text-xs text-slate-400">TEKNOFEST 2026</div>
+        <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-line bg-canvas md:flex">
+          <div className="px-5 pb-2 pt-4">
+            <Link href="/" aria-label="Panel'e git" className="block rounded-md" data-testid="sidebar-logo">
+              <Image src="/argun-eh-logo-720.png" alt="ARGUN EH logosu" width={180} height={176} priority className="mx-auto h-auto w-[180px]" />
+            </Link>
+            <div className="mt-1 text-center font-display text-[11px] tracking-[0.2em] text-ink-muted">TEKNOFEST 2026</div>
           </div>
           {nav}
-          <div className="mt-auto border-t border-slate-800 p-3">
-            <div className="px-3 pb-2 text-xs text-slate-400">
+          <div className="mt-auto border-t border-line p-3">
+            <div className="px-3 pb-2 text-xs text-ink-muted">
               {me!.full_name || me!.email}
-              {me!.role === "admin" && <span className="ml-1 text-teal-400">· admin</span>}
+              {me!.role === "admin" && <span className="ml-1 text-accent">· admin</span>}
             </div>
-            <button onClick={signOut} className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
+            <button onClick={signOut} className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-2">
               <LogOut size={17} /> Çıkış
             </button>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between bg-slate-900 px-4 py-3 md:hidden">
-            <span className="font-bold tracking-wider text-white">ARGUN EH</span>
-            <button onClick={() => setMobileOpen(!mobileOpen)} className="text-white" aria-label="Menü">
+          <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-canvas/95 px-3 backdrop-blur md:hidden">
+            <Link href="/" className="flex items-center gap-2 rounded-md" aria-label="Panel'e git" data-testid="mobile-logo">
+              <Image src="/argun-eh-rozet.png" alt="ARGUN EH logosu" width={60} height={38} priority className="h-[38px] w-auto" />
+              <span className="font-display text-base font-bold tracking-wider text-ink">ARGUN EH</span>
+            </Link>
+            <button onClick={() => setMobileOpen(!mobileOpen)} className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-surface-2" aria-label="Menü" aria-expanded={mobileOpen}>
               {mobileOpen ? <X /> : <Menu />}
             </button>
           </header>
           {mobileOpen && (
-            <div className="bg-slate-900 md:hidden">
+            <div className="border-b border-line bg-canvas md:hidden">
               {nav}
-              <button onClick={signOut} className="mx-3 mb-3 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-slate-300">
+              <button onClick={signOut} className="mx-3 mb-3 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ink-muted">
                 <LogOut size={17} /> Çıkış
               </button>
             </div>

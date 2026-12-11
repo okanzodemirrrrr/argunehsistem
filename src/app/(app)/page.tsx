@@ -59,8 +59,8 @@ export default function Dashboard() {
         {/* Ekipman */}
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-700">Ekipmanlar</h2>
-            <Link href="/ekipmanlar" className="text-xs text-teal-700 hover:underline">Tümü</Link>
+            <h2 className="text-sm font-semibold text-ink">Ekipmanlar</h2>
+            <Link href="/ekipmanlar" className="text-xs text-accent hover:underline">Tümü</Link>
           </div>
           <div className="text-3xl font-semibold">{eq.length}</div>
           <div className="mt-3 space-y-1.5">
@@ -69,13 +69,13 @@ export default function Dashboard() {
               return (
                 <div key={s} className="flex items-center justify-between text-sm">
                   <Badge className={STATUS_COLORS[s]}>{s}</Badge>
-                  <span className="tabular-nums text-slate-700">{n}</span>
+                  <span className="tabular-nums text-ink">{n}</span>
                 </div>
               );
             })}
           </div>
           {risky > 0 && (
-            <div className="mt-3 flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
+            <div className="mt-3 flex items-center gap-1.5 rounded-md bg-warn/10 px-2 py-1.5 text-xs text-warn">
               <AlertTriangle size={14} /> {risky} ekipman gri alan / riskli
             </div>
           )}
@@ -84,8 +84,8 @@ export default function Dashboard() {
         {/* Raporlar */}
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-700">Raporlar</h2>
-            <Link href="/raporlar" className="text-xs text-teal-700 hover:underline">Tümü</Link>
+            <h2 className="text-sm font-semibold text-ink">Raporlar</h2>
+            <Link href="/raporlar" className="text-xs text-accent hover:underline">Tümü</Link>
           </div>
           <div className="space-y-5">
             {reports.map((r) => {
@@ -97,33 +97,33 @@ export default function Dashboard() {
               return (
                 <Link key={r.id} href={`/raporlar/${r.id}`} className="block">
                   <div className="text-sm font-medium">{r.code} · {r.title}</div>
-                  <div className="mt-2 flex justify-between text-xs text-slate-500">
+                  <div className="mt-2 flex justify-between text-xs text-ink-muted">
                     <span>Bölümler tamamlandı</span><span data-testid="section-progress">{done}/{total} · %{pct}</span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-teal-600" style={{ width: `${pct}%` }} /></div>
-                  <div className="mt-2 flex justify-between text-xs text-slate-500">
+                  <div className="mt-1 h-2 rounded-full bg-surface-2"><div className="h-2 rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-2 flex justify-between text-xs text-ink-muted">
                     <span>Tahmini sayfa</span>
-                    <span className={clsx(over && "font-semibold text-red-600")}>{pages.toFixed(1)} / {r.page_limit}</span>
+                    <span className={clsx(over && "font-semibold text-err")}>{pages.toFixed(1)} / {r.page_limit}</span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-slate-100">
-                    <div className={clsx("h-2 rounded-full", over ? "bg-red-500" : pagePct > 85 ? "bg-amber-500" : "bg-blue-600")} style={{ width: `${pagePct}%` }} />
+                  <div className="mt-1 h-2 rounded-full bg-surface-2">
+                    <div className={clsx("h-2 rounded-full", over ? "bg-err" : pagePct > 85 ? "bg-warn" : "bg-info")} style={{ width: `${pagePct}%` }} />
                   </div>
                 </Link>
               );
             })}
-            {!reports.length && <p className="text-sm text-slate-500">Rapor yok.</p>}
+            {!reports.length && <p className="text-sm text-ink-muted">Rapor yok.</p>}
           </div>
         </Card>
 
         {/* Görevler */}
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-700">Açık görevler</h2>
-            <Link href="/gorevler" className="text-xs text-teal-700 hover:underline">Tümü</Link>
+            <h2 className="text-sm font-semibold text-ink">Açık görevler</h2>
+            <Link href="/gorevler" className="text-xs text-accent hover:underline">Tümü</Link>
           </div>
           <div className="flex items-baseline gap-3">
             <div className="text-3xl font-semibold">{tasks.length}</div>
-            <div className="text-sm text-slate-500">{myTasks.length} tanesi sende</div>
+            <div className="text-sm text-ink-muted">{myTasks.length} tanesi sende</div>
           </div>
           <ul className="mt-3 space-y-1.5">
             {tasks.slice(0, 6).map((t) => {
@@ -131,7 +131,7 @@ export default function Dashboard() {
               return (
                 <li key={t.id} className="flex items-center justify-between gap-2 text-sm">
                   <span className="truncate">{t.title}</span>
-                  <span className={clsx("shrink-0 text-xs", late ? "text-red-600" : "text-slate-400")}>
+                  <span className={clsx("shrink-0 text-xs", late ? "text-err" : "text-ink-muted")}>
                     {t.assignee_id ? nameOf(t.assignee_id).split(" ")[0] : ""}
                     {t.due_date ? ` · ${new Date(t.due_date).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}` : ""}
                   </span>
@@ -143,7 +143,7 @@ export default function Dashboard() {
       </div>
 
       <Card className="mt-4 p-4">
-        <h2 className="mb-2 text-sm font-semibold text-slate-700">Son değişiklikler <span className="ml-1 inline-block h-2 w-2 rounded-full bg-emerald-500" title="Canlı" /></h2>
+        <h2 className="mb-2 text-sm font-semibold text-ink">Son değişiklikler <span className="ml-1 inline-block h-2 w-2 rounded-full bg-ok" title="Canlı" /></h2>
         <ActivityFeed limit={40} />
       </Card>
     </div>

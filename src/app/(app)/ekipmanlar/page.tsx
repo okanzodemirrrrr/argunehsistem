@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/AppShell";
 import { Button, Card, Empty, Input, PageHeader, Select, Spinner } from "@/components/ui";
+import { SideBadge } from "@/components/SideBadge";
 import { ModelPreview } from "@/components/ModelPreview";
 import { RiskBadge, StatusBadge, fmtNum } from "@/components/equipment/badges";
 import { pickCardSpecs } from "@/components/equipment/SpecTable";
@@ -122,9 +123,9 @@ export default function EquipmentList() {
         subtitle={items ? `${filtered.length} / ${items.length} ekipman` : undefined}
         actions={
           <>
-            <div className="flex rounded-md border border-slate-300 bg-white p-0.5">
-              <button onClick={() => switchView("card")} className={clsx("rounded p-1.5", view === "card" ? "bg-slate-200" : "text-slate-500")} aria-label="Kart görünümü"><LayoutGrid size={16} /></button>
-              <button onClick={() => switchView("table")} className={clsx("rounded p-1.5", view === "table" ? "bg-slate-200" : "text-slate-500")} aria-label="Tablo görünümü"><Table2 size={16} /></button>
+            <div className="flex rounded-md border border-line-strong bg-surface p-0.5">
+              <button onClick={() => switchView("card")} className={clsx("rounded p-1.5", view === "card" ? "bg-line" : "text-ink-muted")} aria-label="Kart görünümü"><LayoutGrid size={16} /></button>
+              <button onClick={() => switchView("table")} className={clsx("rounded p-1.5", view === "table" ? "bg-line" : "text-ink-muted")} aria-label="Tablo görünümü"><Table2 size={16} /></button>
             </div>
             <Button variant="secondary" onClick={exportCsv}><Download size={15} /> CSV</Button>
             <Link href="/ekipmanlar/yeni"><Button><Plus size={16} /> Yeni ekipman</Button></Link>
@@ -134,16 +135,16 @@ export default function EquipmentList() {
 
       <div className="mb-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search size={15} className="absolute left-2.5 top-2.5 text-slate-400" />
+          <Search size={15} className="absolute left-2.5 top-2.5 text-ink-muted" />
           <Input className="pl-8" placeholder="Ara (ad, anahtar, değer)…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <Select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Tüm kategoriler</option>{EQUIPMENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>
-        <Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Tüm durumlar</option>{EQUIPMENT_STATUSES.map((c) => <option key={c}>{c}</option>)}</Select>
-        <Select value={risk} onChange={(e) => setRisk(e.target.value)}><option value="">Tüm risk seviyeleri</option>{RISK_LEVELS.map((c) => <option key={c}>{c}</option>)}</Select>
-        <Select value={owner} onChange={(e) => setOwner(e.target.value)}><option value="">Tüm sorumlular</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}</Select>
+        <Select aria-label="Kategori filtresi" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Tüm kategoriler</option>{EQUIPMENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>
+        <Select aria-label="Durum filtresi" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Tüm durumlar</option>{EQUIPMENT_STATUSES.map((c) => <option key={c}>{c}</option>)}</Select>
+        <Select aria-label="Risk filtresi" value={risk} onChange={(e) => setRisk(e.target.value)}><option value="">Tüm risk seviyeleri</option>{RISK_LEVELS.map((c) => <option key={c}>{c}</option>)}</Select>
+        <Select aria-label="Sorumlu filtresi" value={owner} onChange={(e) => setOwner(e.target.value)}><option value="">Tüm sorumlular</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}</Select>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-slate-500">Gelişmiş:</span>
+        <span className="text-ink-muted">Gelişmiş:</span>
         <Select className="h-8 w-56" aria-label="Anahtar filtresi" value={specKey} onChange={(e) => setSpecKey(e.target.value)}>
           <option value="">Anahtar = (hepsi)</option>
           {allKeys.map(([nk, label]) => <option key={nk} value={nk}>Anahtar = {label}</option>)}
@@ -165,34 +166,34 @@ export default function EquipmentList() {
           {filtered.map((e) => {
             const { shown, more } = pickCardSpecs(specsByEq.get(e.id) ?? []);
             return (
-              <Card key={e.id} className={clsx("flex flex-col overflow-hidden", e.risk_level === "Riskli" && "ring-2 ring-red-300", e.risk_level === "Gri alan" && "ring-2 ring-amber-300")}>
+              <Card key={e.id} className={clsx("flex flex-col overflow-hidden", e.risk_level === "Riskli" && "ring-2 ring-err/35", e.risk_level === "Gri alan" && "ring-2 ring-warn/35")}>
                 <ModelPreview path={e.model_path} format={e.model_format} lazy className="h-40 rounded-none" />
-                <Link href={`/ekipmanlar/${e.id}`} className="flex flex-1 flex-col p-4 hover:bg-slate-50" data-testid="equipment-card">
+                <Link href={`/ekipmanlar/${e.id}`} className="flex flex-1 flex-col p-4 hover:bg-surface-2" data-testid="equipment-card">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate font-medium">{e.name}</div>
-                      <div className="truncate text-xs text-slate-500">{e.brand_model || "—"}</div>
+                      <div className="truncate text-xs text-ink-muted">{e.brand_model || "—"}</div>
                     </div>
-                    <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-white">{e.category}</span>
+                    <SideBadge side={e.category} />
                   </div>
-                  {e.purpose && <p className="mt-2 line-clamp-2 text-sm text-slate-600">{e.purpose}</p>}
+                  {e.purpose && <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{e.purpose}</p>}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <StatusBadge s={e.status} />
                     <RiskBadge level={e.risk_level} reason={e.risk_reason} />
-                    {e.quantity !== 1 && <span className="text-xs text-slate-500">× {e.quantity}</span>}
+                    {e.quantity !== 1 && <span className="text-xs text-ink-muted">× {e.quantity}</span>}
                   </div>
                   {shown.length > 0 && (
                     <dl className="mt-3 space-y-0.5 text-xs">
                       {shown.map((s) => (
                         <div key={s.id} className="flex justify-between gap-2">
-                          <dt className="truncate text-slate-500">{s.key}</dt>
-                          <dd className="shrink-0 font-medium text-slate-700">{specDisplay(s)}</dd>
+                          <dt className="truncate text-ink-muted">{s.key}</dt>
+                          <dd className="shrink-0 font-medium text-ink">{specDisplay(s)}</dd>
                         </div>
                       ))}
-                      {more > 0 && <div className="text-slate-400">+{more} daha</div>}
+                      {more > 0 && <div className="text-ink-muted">+{more} daha</div>}
                     </dl>
                   )}
-                  <div className="mt-auto pt-3 text-right text-xs text-slate-500">{nameOf(e.responsible_id)}</div>
+                  <div className="mt-auto pt-3 text-right text-xs text-ink-muted">{nameOf(e.responsible_id)}</div>
                 </Link>
               </Card>
             );
@@ -201,27 +202,27 @@ export default function EquipmentList() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs text-slate-500">
+            <thead className="bg-surface-2 text-left text-xs text-ink-muted">
               <tr>
                 {["Ad", "Kategori", "Marka/Model", "Durum", "Risk", "Adet", ...(keyLabel ? [keyLabel] : []), "Teknik değerler", "Sorumlu", "Fiyat"].map((h) => (
                   <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {filtered.map((e) => {
                 const { shown, more } = pickCardSpecs(specsByEq.get(e.id) ?? [], 3);
                 const sel = specKey ? specOf(e, specKey) : undefined;
                 return (
-                  <tr key={e.id} className="hover:bg-slate-50">
+                  <tr key={e.id} className="hover:bg-surface-2">
                     <td className="px-3 py-2"><Link href={`/ekipmanlar/${e.id}`} className="font-medium hover:underline">{e.name}</Link></td>
-                    <td className="px-3 py-2">{e.category}</td>
-                    <td className="px-3 py-2 text-slate-600">{e.brand_model || "—"}</td>
+                    <td className="px-3 py-2"><SideBadge side={e.category} /></td>
+                    <td className="px-3 py-2 text-ink-muted">{e.brand_model || "—"}</td>
                     <td className="px-3 py-2"><StatusBadge s={e.status} /></td>
-                    <td className="px-3 py-2"><RiskBadge level={e.risk_level} reason={e.risk_reason} />{e.risk_level === "Yok" && <span className="text-slate-400">—</span>}</td>
+                    <td className="px-3 py-2"><RiskBadge level={e.risk_level} reason={e.risk_reason} />{e.risk_level === "Yok" && <span className="text-ink-muted">—</span>}</td>
                     <td className="px-3 py-2 tabular-nums">{e.quantity}</td>
                     {keyLabel && <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums">{sel ? specDisplay(sel) : "—"}</td>}
-                    <td className="px-3 py-2 text-xs text-slate-600">
+                    <td className="px-3 py-2 text-xs text-ink-muted">
                       {shown.map((s) => `${s.key}: ${specDisplay(s)}`).join(" · ") || "—"}{more > 0 ? ` · +${more}` : ""}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2">{nameOf(e.responsible_id)}</td>

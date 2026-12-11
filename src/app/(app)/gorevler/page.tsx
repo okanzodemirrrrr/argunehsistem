@@ -91,8 +91,8 @@ export default function Tasks() {
         title="Görevler"
         actions={
           <>
-            <label className="flex items-center gap-1.5 text-sm text-slate-600"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Sadece benimkiler</label>
-            <label className="flex items-center gap-1.5 text-sm text-slate-600"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Tamamlananlar</label>
+            <label className="flex items-center gap-1.5 text-sm text-ink-muted"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Sadece benimkiler</label>
+            <label className="flex items-center gap-1.5 text-sm text-ink-muted"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Tamamlananlar</label>
             <Button onClick={() => openEdit("new")}><Plus size={16} /> Yeni görev</Button>
           </>
         }
@@ -102,33 +102,33 @@ export default function Tasks() {
           {columns.map((col) => {
             const list = visible.filter((t) => t.status === col);
             return (
-              <div key={col} className="rounded-lg bg-slate-100 p-2">
-                <div className="mb-2 flex items-center justify-between px-1 text-sm font-semibold text-slate-700">{col} <span className="font-normal text-slate-500">{list.length}</span></div>
+              <div key={col} className="rounded-lg bg-surface-2 p-2">
+                <div className="mb-2 flex items-center justify-between px-1 text-sm font-semibold text-ink">{col} <span className="font-normal text-ink-muted">{list.length}</span></div>
                 <div className="space-y-2">
                   {list.map((t) => {
                     const late = t.due_date && new Date(t.due_date) < today && t.status !== "Tamamlandı";
                     return (
-                      <div key={t.id} className="cursor-pointer rounded-md border border-slate-200 bg-white p-3 shadow-sm hover:border-teal-400" onClick={() => openEdit(t)}>
+                      <div key={t.id} className="cursor-pointer rounded-md border border-line bg-surface p-3 shadow-sm hover:border-accent" onClick={() => openEdit(t)}>
                         <div className="flex items-start justify-between gap-2">
-                          <span className={clsx("text-sm font-medium", t.status === "Tamamlandı" && "text-slate-400 line-through")}>{t.title}</span>
-                          {t.priority === "Yüksek" && <Badge className="bg-red-50 text-red-700 ring-red-200">Yüksek</Badge>}
+                          <span className={clsx("text-sm font-medium", t.status === "Tamamlandı" && "text-ink-muted line-through")}>{t.title}</span>
+                          {t.priority === "Yüksek" && <Badge className="bg-err/10 text-err ring-err/35">Yüksek</Badge>}
                         </div>
-                        {t.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{t.description}</p>}
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                        {t.description && <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{t.description}</p>}
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                           <span>{t.assignee_id ? nameOf(t.assignee_id) : "Atanmadı"}</span>
-                          {t.due_date && <span className={clsx("inline-flex items-center gap-1", late && "font-medium text-red-600")}><Calendar size={11} />{new Date(t.due_date).toLocaleDateString("tr-TR")}</span>}
-                          {t.equipment_id && <Link onClick={(e) => e.stopPropagation()} href={`/ekipmanlar/${t.equipment_id}`} className="text-teal-700 hover:underline">{eqOpts.find((o) => o.id === t.equipment_id)?.label ?? "ekipman"}</Link>}
-                          {t.section_id && <Link onClick={(e) => e.stopPropagation()} href={`/api/go/section/${t.section_id}`} className="text-teal-700 hover:underline">{secOpts.find((o) => o.id === t.section_id)?.label ?? "bölüm"}</Link>}
+                          {t.due_date && <span className={clsx("inline-flex items-center gap-1", late && "font-medium text-err")}><Calendar size={11} />{new Date(t.due_date).toLocaleDateString("tr-TR")}</span>}
+                          {t.equipment_id && <Link onClick={(e) => e.stopPropagation()} href={`/ekipmanlar/${t.equipment_id}`} className="text-accent hover:underline">{eqOpts.find((o) => o.id === t.equipment_id)?.label ?? "ekipman"}</Link>}
+                          {t.section_id && <Link onClick={(e) => e.stopPropagation()} href={`/api/go/section/${t.section_id}`} className="text-accent hover:underline">{secOpts.find((o) => o.id === t.section_id)?.label ?? "bölüm"}</Link>}
                         </div>
                         <div className="mt-2 flex gap-1" onClick={(e) => e.stopPropagation()}>
                           {TASK_STATUSES.filter((s) => s !== t.status).map((s) => (
-                            <button key={s} onClick={() => setStatus(t, s)} className="rounded border border-slate-200 px-1.5 py-0.5 text-[11px] text-slate-600 hover:bg-slate-50">→ {s}</button>
+                            <button key={s} onClick={() => setStatus(t, s)} className="rounded border border-line px-1.5 py-0.5 text-[11px] text-ink-muted hover:bg-surface-2">→ {s}</button>
                           ))}
                         </div>
                       </div>
                     );
                   })}
-                  {!list.length && <p className="px-1 py-3 text-center text-xs text-slate-400">Boş</p>}
+                  {!list.length && <p className="px-1 py-3 text-center text-xs text-ink-muted">Boş</p>}
                 </div>
               </div>
             );
@@ -151,7 +151,7 @@ export default function Tasks() {
           <ErrorText>{error}</ErrorText>
           <div className="flex justify-between">
             <Button type="submit">Kaydet</Button>
-            {editing !== "new" && <Button type="button" variant="ghost" className="text-red-600 hover:bg-red-50" onClick={remove}><Trash2 size={15} /> Sil</Button>}
+            {editing !== "new" && <Button type="button" variant="ghost" className="text-err hover:bg-err/10" onClick={remove}><Trash2 size={15} /> Sil</Button>}
           </div>
         </form>
       </Modal>

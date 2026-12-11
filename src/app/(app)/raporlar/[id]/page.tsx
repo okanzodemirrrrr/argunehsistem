@@ -43,6 +43,9 @@ export default function ReportEditor() {
   const [newOpen, setNewOpen] = useState(false);
   const [newSec, setNewSec] = useState({ number: "", title: "" });
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // PDF kapağında logo: tarayıcıda saklanan tercih (veritabanına yazılmaz), varsayılan açık
+  const [coverLogo, setCoverLogo] = useState(true);
+  useEffect(() => { setCoverLogo(localStorage.getItem("argun.pdfCoverLogo") !== "0"); }, []);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [versions, setVersions] = useState<Version[]>([]);
   const [error, setError] = useState("");
@@ -228,7 +231,7 @@ export default function ReportEditor() {
     setPdfBusy(true);
     setPdfInfo("");
     try {
-      const url = `/api/pdf/${id}${sectionOnly && sel ? `?section=${sel.id}` : ""}`;
+      const url = `/api/pdf/${id}${sectionOnly && sel ? `?section=${sel.id}` : coverLogo ? "" : "?logo=0"}`;
       const r = await fetch(url);
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
       const pages = r.headers.get("X-Page-Count");
@@ -255,7 +258,7 @@ export default function ReportEditor() {
   }
 
   if (report === undefined) return <div className="flex justify-center p-10"><Spinner /></div>;
-  if (report === null) return <div className="p-10 text-center text-slate-500">Rapor bulunamadı.</div>;
+  if (report === null) return <div className="p-10 text-center text-ink-muted">Rapor bulunamadı.</div>;
 
   const totalPages = sections.reduce((n, s) => n + Number(s.estimated_pages || 0), 0);
   const over = totalPages > report.page_limit;
@@ -264,14 +267,14 @@ export default function ReportEditor() {
 
   return (
     <div>
-      <Link href="/raporlar" className="mb-2 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft size={15} /> Raporlar</Link>
+      <Link href="/raporlar" className="mb-2 inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={15} /> Raporlar</Link>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{report.code} · {report.title}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
             <span data-testid="section-progress">{prog.done}/{prog.total} bölüm tamam</span>
             {totalPoints > 0 && <span title="Rapor Düzeni için ayrıca 5 puan">{totalPoints} puan + 5 puan Rapor Düzeni</span>}
-            <span className={clsx(over && "font-semibold text-red-600")}>Tahmini {totalPages.toFixed(1)} / {report.page_limit} sayfa</span>
+            <span className={clsx(over && "font-semibold text-err")}>Tahmini {totalPages.toFixed(1)} / {report.page_limit} sayfa</span>
             {report.due_date && <span>Teslim: {new Date(report.due_date).toLocaleDateString("tr-TR")}</span>}
           </div>
         </div>
@@ -282,22 +285,22 @@ export default function ReportEditor() {
           </Button>
         </div>
       </div>
-      <div className="mb-4 h-2 rounded-full bg-slate-200">
-        <div className={clsx("h-2 rounded-full", over ? "bg-red-500" : totalPages / report.page_limit > 0.85 ? "bg-amber-500" : "bg-blue-600")} style={{ width: `${Math.min(100, (totalPages / report.page_limit) * 100)}%` }} />
+      <div className="mb-4 h-2 rounded-full bg-line">
+        <div className={clsx("h-2 rounded-full", over ? "bg-err" : totalPages / report.page_limit > 0.85 ? "bg-warn" : "bg-info")} style={{ width: `${Math.min(100, (totalPages / report.page_limit) * 100)}%` }} />
       </div>
       {prog.orphans.length > 0 && (
-        <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="orphan-sections">
+        <p className="mb-3 rounded-md bg-warn/10 px-3 py-2 text-sm text-warn" data-testid="orphan-sections">
           Şablon dışı / tekrarlanan bölüm kaydı (bölüm sayısına katılmıyor, silinmedi): {prog.orphans.map((s) => `${s.number} ${s.title}`).join(", ")}
         </p>
       )}
-      {pdfInfo && <p className={clsx("mb-3 rounded-md px-3 py-2 text-sm", pdfInfo.includes("AŞILDI") || pdfInfo.includes("oluşturulamadı") ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800")}>{pdfInfo}</p>}
+      {pdfInfo && <p className={clsx("mb-3 rounded-md px-3 py-2 text-sm", pdfInfo.includes("AŞILDI") || pdfInfo.includes("oluşturulamadı") ? "bg-err/10 text-err" : "bg-ok/10 text-ok")}>{pdfInfo}</p>}
       <ErrorText>{error}</ErrorText>
 
       <div className="mt-2 grid gap-4 lg:grid-cols-[280px_1fr]">
         {/* Bölüm listesi */}
-        <aside className="self-start rounded-lg border border-slate-200 bg-white lg:sticky lg:top-4">
-          <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-            <span className="text-sm font-semibold text-slate-700">Bölümler</span>
+        <aside className="self-start rounded-lg border border-line bg-surface lg:sticky lg:top-4">
+          <div className="flex items-center justify-between border-b border-line px-3 py-2">
+            <span className="text-sm font-semibold text-ink">Bölümler</span>
             <Button size="sm" variant="ghost" onClick={() => setNewOpen(true)}><Plus size={15} /> Ekle</Button>
           </div>
           <ul className="max-h-[70vh] overflow-y-auto py-1">
@@ -305,21 +308,21 @@ export default function ReportEditor() {
               <li key={s.id} className="group flex items-center">
                 <button
                   onClick={async () => { await flush(); setSelId(s.id); }}
-                  className={clsx("flex min-w-0 flex-1 flex-col px-3 py-2 text-left", s.id === selId ? "bg-teal-50" : "hover:bg-slate-50", s.number.includes(".") && "pl-6")}
+                  className={clsx("flex min-w-0 flex-1 flex-col px-3 py-2 text-left", s.id === selId ? "bg-accent/10" : "hover:bg-surface-2", s.number.includes(".") && "pl-6")}
                 >
-                  <span className={clsx("flex items-center gap-1.5 text-sm", s.id === selId && "font-medium text-teal-900")}>
+                  <span className={clsx("flex items-center gap-1.5 text-sm", s.id === selId && "font-medium text-accent")}>
                     <span className="truncate">{s.number} {s.title}</span>
                     {s.points ? <PointsBadge points={s.points} /> : null}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                    <span className={clsx("h-2 w-2 rounded-full", { "bg-slate-300": s.status === "Başlanmadı", "bg-amber-400": s.status === "Taslak", "bg-blue-500": s.status === "İncelemede", "bg-emerald-500": s.status === "Tamamlandı" })} />
+                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                    <span className={clsx("h-2 w-2 rounded-full", { "bg-line-strong": s.status === "Başlanmadı", "bg-warn": s.status === "Taslak", "bg-info": s.status === "İncelemede", "bg-ok": s.status === "Tamamlandı" })} />
                     {s.status} · ~{Number(s.estimated_pages).toFixed(1)} s
                     {s.assignee_id && <> · {nameOf(s.assignee_id).split(" ")[0]}</>}
                   </span>
                 </button>
                 <div className="hidden flex-col pr-1 group-hover:flex">
-                  <button onClick={() => move(s, -1)} disabled={i === 0} className="text-slate-400 hover:text-slate-700 disabled:opacity-20" aria-label="Yukarı"><ChevronUp size={14} /></button>
-                  <button onClick={() => move(s, 1)} disabled={i === sections.length - 1} className="text-slate-400 hover:text-slate-700 disabled:opacity-20" aria-label="Aşağı"><ChevronDown size={14} /></button>
+                  <button onClick={() => move(s, -1)} disabled={i === 0} className="text-ink-muted hover:text-ink disabled:opacity-20" aria-label="Yukarı"><ChevronUp size={14} /></button>
+                  <button onClick={() => move(s, 1)} disabled={i === sections.length - 1} className="text-ink-muted hover:text-ink disabled:opacity-20" aria-label="Aşağı"><ChevronDown size={14} /></button>
                 </div>
               </li>
             ))}
@@ -329,7 +332,7 @@ export default function ReportEditor() {
         {/* Editör */}
         <section className="min-w-0">
           {!sel ? (
-            <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">Bir bölüm seçin veya ekleyin.</div>
+            <div className="rounded-lg border border-dashed border-line-strong p-10 text-center text-sm text-ink-muted">Bir bölüm seçin veya ekleyin.</div>
           ) : (
             <>
               <div className="mb-3 flex flex-wrap items-end gap-2">
@@ -346,15 +349,15 @@ export default function ReportEditor() {
                 </Field>
               </div>
               <SectionGuidance section={sel} parent={sections.find((x) => sel.number.includes(".") && x.number === sel.number.split(".")[0])} />
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                 <div className="flex items-center gap-2">
                   <Badge className={STATUS_COLORS[sel.status]}>{sel.status}</Badge>
                   <span>~{estimatePages(content).toFixed(2)} sayfa</span>
                   <span>
                     {saveState === "saving" && "Kaydediliyor…"}
                     {saveState === "dirty" && "Değişiklikler kaydedilecek…"}
-                    {saveState === "saved" && <span className="inline-flex items-center gap-1 text-emerald-700"><Check size={12} /> Kaydedildi</span>}
-                    {saveState === "error" && <span className="text-red-600">Kaydedilemedi</span>}
+                    {saveState === "saved" && <span className="inline-flex items-center gap-1 text-ok"><Check size={12} /> Kaydedildi</span>}
+                    {saveState === "error" && <span className="text-err">Kaydedilemedi</span>}
                     {saveState === "idle" && sel.updated_by && `Son düzenleme: ${nameOf(sel.updated_by)}, ${new Date(sel.updated_at).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}`}
                   </span>
                 </div>
@@ -362,11 +365,11 @@ export default function ReportEditor() {
                   <Button size="sm" variant="ghost" onClick={insertEquipmentTable} title="Ekipman karar kayıtlarından tablo ekler"><TableProperties size={14} /> Ekipman karar tablosu</Button>
                   <Button size="sm" variant="ghost" onClick={openVersions}><History size={14} /> Geçmiş</Button>
                   <Button size="sm" variant="ghost" onClick={() => downloadPdf(true)} disabled={pdfBusy}><FileDown size={14} /> Bölüm PDF</Button>
-                  <Button size="sm" variant="ghost" onClick={removeSection} className="text-red-600 hover:bg-red-50"><Trash2 size={14} /></Button>
+                  <Button size="sm" variant="ghost" onClick={removeSection} className="text-err hover:bg-err/10" aria-label="Bölümü sil" title="Bölümü sil"><Trash2 size={14} /></Button>
                 </div>
               </div>
               {remoteChange && (
-                <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-warn/10 px-3 py-2 text-sm text-warn">
                   <span><b>{nameOf(remoteChange)}</b> bu bölümü az önce değiştirdi.{saveState === "dirty" || saveState === "saving" ? " Sizin değişiklikleriniz de kaydediliyor; son kaydeden kazanır." : ""}</span>
                   <Button size="sm" variant="secondary" onClick={reloadRemote}>Güncel hali yükle</Button>
                 </div>
@@ -374,7 +377,7 @@ export default function ReportEditor() {
               {loadedFor === sel.id ? (
                 <RichEditor content={content} onChange={onEdit} imageFolder={`reports/${id}/${sel.id}`} />
               ) : (
-                <div className="flex h-96 items-center justify-center rounded-lg border border-slate-200 bg-white"><Spinner /></div>
+                <div className="flex h-96 items-center justify-center rounded-lg border border-line bg-surface"><Spinner /></div>
               )}
             </>
           )}
@@ -400,16 +403,25 @@ export default function ReportEditor() {
           </div>
           <Button type="submit">Kaydet</Button>
         </form>
+        <div className="mt-4 border-t border-line pt-3">
+          <div className="mb-1 text-xs font-medium text-ink-muted">PDF çıktısı</div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="h-4 w-4" checked={coverLogo} data-testid="pdf-cover-logo"
+              onChange={(e) => { setCoverLogo(e.target.checked); localStorage.setItem("argun.pdfCoverLogo", e.target.checked ? "1" : "0"); }} />
+            Kapak sayfasında takım logosu
+          </label>
+          <p className="mt-1 text-xs text-ink-muted">Sadece kapak sayfasını etkiler; bu tarayıcıda hatırlanır.</p>
+        </div>
       </Modal>
 
       <Modal open={versionsOpen} onClose={() => setVersionsOpen(false)} title={`Sürüm geçmişi: ${sel?.number ?? ""} ${sel?.title ?? ""}`} wide>
-        {versions.length === 0 ? <p className="text-sm text-slate-500">Henüz sürüm yok. İçerik değiştikçe otomatik kaydedilir (aynı kişinin 10 dk içindeki düzenlemeleri birleşir).</p> : (
-          <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
+        {versions.length === 0 ? <p className="text-sm text-ink-muted">Henüz sürüm yok. İçerik değiştikçe otomatik kaydedilir (aynı kişinin 10 dk içindeki düzenlemeleri birleşir).</p> : (
+          <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
             {versions.map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div>
                   <div className="font-medium">{new Date(v.created_at).toLocaleString("tr-TR")}</div>
-                  <div className="text-xs text-slate-500">{nameOf(v.edited_by)} · ~{estimatePages(v.content_html).toFixed(2)} sayfa · {v.content_html.replace(/<[^>]+>/g, " ").trim().slice(0, 80)}…</div>
+                  <div className="text-xs text-ink-muted">{nameOf(v.edited_by)} · ~{estimatePages(v.content_html).toFixed(2)} sayfa · {v.content_html.replace(/<[^>]+>/g, " ").trim().slice(0, 80)}…</div>
                 </div>
                 <Button size="sm" variant="secondary" onClick={() => restore(v)}>Geri yükle</Button>
               </li>

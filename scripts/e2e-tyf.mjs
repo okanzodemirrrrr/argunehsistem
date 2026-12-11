@@ -127,7 +127,7 @@ try {
   const q2 = card(page, 2);
   const long = "x".repeat(310);
   await q2.getByLabel("Soru 2 cevabı").fill(long);
-  ok("Sayaç limit aşımında kırmızı", (await q2.getByTestId("count-cevap").innerText()) === "310 / 300 (10 fazla)" && (await q2.getByTestId("count-cevap").getAttribute("class")).includes("text-red-600"));
+  ok("Sayaç limit aşımında kırmızı", (await q2.getByTestId("count-cevap").innerText()) === "310 / 300 (10 fazla)" && (await q2.getByTestId("count-cevap").getAttribute("class")).includes("text-err"));
   await q2.getByRole("button", { name: "Kopyala" }).click();
   ok("Limit aşımında kopyala uyarı veriyor (engellemiyor)", (await q2.getByTestId("tyf-msg").innerText()).includes("limit aşıldı") && (await clip(page)) === long);
   const answer2 = "Sistem 1 adet ED ve 1 adet ET sisteminden oluşur.";

@@ -56,41 +56,41 @@ export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limi
   if (!items.length) return <Empty>Henüz değişiklik yok.</Empty>;
 
   return (
-    <ul className="divide-y divide-slate-100">
+    <ul className="divide-y divide-line">
       {items.map((a) => {
         const Icon = ICONS[a.entity_type] ?? FileText;
         const href = hrefOf(a);
         const changed = (a.details?.changed ?? []).map((k) => FIELD_LABELS[k] ?? k);
         const uniq = Array.from(new Set(changed));
-        const title = <span className="font-medium text-slate-900">{a.entity_title || "(adsız)"}</span>;
+        const title = <span className="font-medium text-ink">{a.entity_title || "(adsız)"}</span>;
         return (
           <li key={a.id} className="flex gap-3 py-2.5" data-testid="activity-row" data-type={a.entity_type}>
-            <div className="mt-0.5 rounded-md bg-slate-100 p-1.5 text-slate-600"><Icon size={15} /></div>
+            <div className="mt-0.5 rounded-md bg-surface-2 p-1.5 text-ink-muted"><Icon size={15} /></div>
             <div className="min-w-0 flex-1 text-sm">
-              <div className="text-slate-700">
+              <div className="text-ink">
                 <span className="font-medium">{a.actor_id ? nameOf(a.actor_id) : "Sistem"}</span>{" "}
                 {ENTITY_LABELS[a.entity_type] ?? a.entity_type}{" "}
                 {href ? <Link href={href} className="hover:underline">{title}</Link> : title}{" "}
                 {a.action}
               </div>
               {uniq.length > 0 && a.action === "güncelledi" && (
-                <div className="truncate text-xs text-slate-500">Değişen: {uniq.slice(0, 6).join(", ")}{uniq.length > 6 ? "…" : ""}</div>
+                <div className="truncate text-xs text-ink-muted">Değişen: {uniq.slice(0, 6).join(", ")}{uniq.length > 6 ? "…" : ""}</div>
               )}
               {(a.details?.diff?.length ?? 0) > 0 && (
-                <ul className="mt-0.5 space-y-0.5 text-xs text-slate-500" data-testid="activity-diff">
+                <ul className="mt-0.5 space-y-0.5 text-xs text-ink-muted" data-testid="activity-diff">
                   {a.details.diff!.slice(-6).map((d, i) => (
                     <li key={i} className="truncate">
-                      <span className="text-slate-700">{d.key}</span>:{" "}
-                      {d.old === null ? <span className="text-emerald-700">+ {d.new}</span>
-                        : d.new === null ? <span className="text-red-600 line-through">{d.old}</span>
-                        : <>{d.old} → <span className="text-slate-800">{d.new}</span></>}
+                      <span className="text-ink">{d.key}</span>:{" "}
+                      {d.old === null ? <span className="text-ok">+ {d.new}</span>
+                        : d.new === null ? <span className="text-err line-through">{d.old}</span>
+                        : <>{d.old} → <span className="text-ink">{d.new}</span></>}
                     </li>
                   ))}
                   {a.details.diff!.length > 6 && <li>… {a.details.diff!.length - 6} değişiklik daha</li>}
                 </ul>
               )}
             </div>
-            <time className="shrink-0 text-xs text-slate-400" title={new Date(a.created_at).toLocaleString("tr-TR")}>
+            <time className="shrink-0 text-xs text-ink-muted" title={new Date(a.created_at).toLocaleString("tr-TR")}>
               {formatDistanceToNow(new Date(a.created_at), { addSuffix: true, locale: tr })}
             </time>
           </li>

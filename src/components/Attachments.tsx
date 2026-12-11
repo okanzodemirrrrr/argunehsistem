@@ -57,7 +57,7 @@ export function Attachments({ entityType, entityId }: { entityType: string; enti
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-700">Ekler</h3>
+        <h3 className="text-sm font-semibold text-ink">Ekler</h3>
         <Button variant="secondary" size="sm" disabled={busy} onClick={() => input.current?.click()}>
           <Paperclip size={14} /> {busy ? "Yükleniyor…" : "Dosya ekle"}
         </Button>
@@ -65,17 +65,17 @@ export function Attachments({ entityType, entityId }: { entityType: string; enti
       </div>
       <ErrorText>{error}</ErrorText>
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">Ek yok (datasheet, teklif, fotoğraf…).</p>
+        <p className="text-sm text-ink-muted">Ek yok (datasheet, teklif, fotoğraf…).</p>
       ) : (
-        <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
+        <ul className="divide-y divide-line rounded-md border border-line">
           {items.map((a) => (
             <li key={a.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-              <button onClick={() => open(a)} className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-teal-700">
+              <button onClick={() => open(a)} className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-accent">
                 <Download size={14} className="shrink-0" />
                 <span className="truncate">{a.file_name}</span>
               </button>
-              <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">{formatBytes(a.size_bytes)} · {nameOf(a.uploaded_by)}</span>
-              <button onClick={() => remove(a)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Sil">
+              <span className="hidden shrink-0 text-xs text-ink-muted sm:inline">{formatBytes(a.size_bytes)} · {nameOf(a.uploaded_by)}</span>
+              <button onClick={() => remove(a)} className="rounded p-1 text-ink-muted hover:bg-err/10 hover:text-err" aria-label="Sil">
                 <Trash2 size={14} />
               </button>
             </li>

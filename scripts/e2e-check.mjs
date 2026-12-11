@@ -107,11 +107,13 @@ try {
   await page.waitForTimeout(1500);
   const { data: act } = await admin.from("activity_log").select("*").eq("entity_id", eqId);
   ok("Aktivite 2 dk içinde tek satırda birleşti", act.length === 1, `${act.length} satır`);
-  ok("Aktivitede eski → yeni farkı", JSON.stringify(act[0]?.details?.diff ?? []).includes('"old":"2 W","new":"3 W"'));
+  ok("Aktivitede eski → yeni farkı", (act[0]?.details?.diff ?? []).some((d) => d.key === "Çıkış gücü" && d.old === "2 W" && d.new === "3 W"), JSON.stringify(act[0]?.details?.diff ?? []).slice(0, 300));
 
   // Raporlar dizini
   await page.goto(BASE + "/raporlar");
+  await page.getByTestId("doc-card-TYF").waitFor({ timeout: 15000 });
   for (const c of ["KTR", "TYF", "Video"]) ok(`Raporlar: ${c} kartı`, await page.getByTestId(`doc-card-${c}`).isVisible());
+  await page.getByTestId("deadlines").locator("tr").nth(5).waitFor({ timeout: 15000 }).catch(() => {});
   ok("Takvim tablosu", (await page.getByTestId("deadlines").locator("tr").count()) >= 6);
 
   // /tyf yönlendirmesi + TYF önerisi
@@ -148,7 +150,9 @@ try {
   ok("Blok paneli", (await page.getByTestId("block-panel").innerText()).includes("Güç Yükselteci"));
   ok("9 görev kartı", (await page.getByTestId("task-card").count()) === 9);
   await page.getByLabel("Sözlükte ara").fill("TDOA");
-  ok("Sözlük araması", (await page.getByTestId("glossary").innerText()).includes("Varış") && !(await page.getByTestId("glossary").innerText()).includes("Faraday"));
+  await page.waitForTimeout(300);
+  const gl = await page.getByTestId("glossary").innerText();
+  ok("Sözlük araması", gl.toLocaleLowerCase("tr").includes("varış") && !gl.includes("Faraday"), gl.slice(0, 160).replace(/\n/g, " | "));
   ok("Güvenli test kutusu", (await page.getByTestId("safety-box").innerText()).includes("havalimanı"));
   const quiz = page.getByTestId("quiz");
   const qs = await quiz.locator("ol > li").count();

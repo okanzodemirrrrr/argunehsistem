@@ -14,7 +14,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { err: boolean }>
   state = { err: false };
   static getDerivedStateFromError() { return { err: true }; }
   render() {
-    if (this.state.err) return <div className="flex h-full items-center justify-center p-2 text-center text-xs text-red-600">Model açılamadı (GLTF ise tek dosya / GLB olarak yükleyin)</div>;
+    if (this.state.err) return <div className="flex h-full items-center justify-center p-2 text-center text-xs text-err">Model açılamadı (GLTF ise tek dosya / GLB olarak yükleyin)</div>;
     return this.props.children;
   }
 }
@@ -55,9 +55,9 @@ export function ModelPreview({
   }, [path, visible, url]);
 
   return (
-    <div ref={ref} className={`relative overflow-hidden rounded-md bg-slate-100 ${className}`}>
+    <div ref={ref} className={`relative overflow-hidden rounded-md bg-surface-2 ${className}`}>
       {!path || !format ? (
-        <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-400">
+        <div className="flex h-full flex-col items-center justify-center gap-1 text-ink-muted">
           <Box size={28} strokeWidth={1.25} />
           <span className="text-xs">3D model yok</span>
         </div>

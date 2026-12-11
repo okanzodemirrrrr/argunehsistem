@@ -43,7 +43,7 @@ export default function SetupPage() {
     return (
       <div className="space-y-3 text-sm">
         <h1 className="text-lg font-semibold">{state === "done" ? "Kurulum tamamlandı" : "Kurulum kapalı"}</h1>
-        <p className="text-slate-600">
+        <p className="text-ink-muted">
           {state === "done"
             ? "Admin hesabınız oluşturuldu. Bu sayfa artık kapalı."
             : "İlk admin zaten oluşturulmuş. Yeni üyeleri admin Üyeler sayfasından ekler."}
@@ -56,7 +56,7 @@ export default function SetupPage() {
     <form onSubmit={submit} className="space-y-4">
       <div>
         <h1 className="text-lg font-semibold">İlk kurulum</h1>
-        <p className="mt-1 text-sm text-slate-600">Takım kaptanının admin hesabını oluşturun. Bu sayfa tek seferliktir; tamamlanınca kapanır.</p>
+        <p className="mt-1 text-sm text-ink-muted">Takım kaptanının admin hesabını oluşturun. Bu sayfa tek seferliktir; tamamlanınca kapanır.</p>
       </div>
       <Field label="Ad soyad">
         <Input required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />

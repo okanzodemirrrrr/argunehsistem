@@ -7,23 +7,23 @@ export const TASK_STATUSES = ["Açık", "Devam ediyor", "Tamamlandı"] as const;
 export const TASK_PRIORITIES = ["Düşük", "Normal", "Yüksek"] as const;
 
 export const STATUS_COLORS: Record<string, string> = {
-  "Araştırılıyor": "bg-slate-100 text-slate-700 ring-slate-300",
-  "Karar verildi": "bg-blue-50 text-blue-700 ring-blue-200",
-  "Sipariş edildi": "bg-amber-50 text-amber-800 ring-amber-200",
-  "Geldi": "bg-violet-50 text-violet-700 ring-violet-200",
-  "Test edildi": "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  "Başlanmadı": "bg-slate-100 text-slate-600 ring-slate-300",
-  "Taslak": "bg-amber-50 text-amber-800 ring-amber-200",
-  "İncelemede": "bg-blue-50 text-blue-700 ring-blue-200",
-  "Tamamlandı": "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  "Açık": "bg-slate-100 text-slate-700 ring-slate-300",
-  "Devam ediyor": "bg-blue-50 text-blue-700 ring-blue-200",
+  "Araştırılıyor": "bg-surface-2 text-ink ring-line-strong",
+  "Karar verildi": "bg-info/10 text-info ring-info/35",
+  "Sipariş edildi": "bg-warn/10 text-warn ring-warn/35",
+  "Geldi": "bg-accent/10 text-accent ring-accent/35",
+  "Test edildi": "bg-ok/10 text-ok ring-ok/35",
+  "Başlanmadı": "bg-surface-2 text-ink-muted ring-line-strong",
+  "Taslak": "bg-warn/10 text-warn ring-warn/35",
+  "İncelemede": "bg-info/10 text-info ring-info/35",
+  "Tamamlandı": "bg-ok/10 text-ok ring-ok/35",
+  "Açık": "bg-surface-2 text-ink ring-line-strong",
+  "Devam ediyor": "bg-info/10 text-info ring-info/35",
 };
 
 export const RISK_COLORS: Record<string, string> = {
-  "Yok": "bg-slate-100 text-slate-600 ring-slate-300",
-  "Gri alan": "bg-amber-100 text-amber-900 ring-amber-300",
-  "Riskli": "bg-red-100 text-red-800 ring-red-300",
+  "Yok": "bg-surface-2 text-ink-muted ring-line-strong",
+  "Gri alan": "bg-warn/15 text-warn ring-warn/35",
+  "Riskli": "bg-err/15 text-err ring-err/35",
 };
 
 /** Ekipman alanlarının Türkçe adları (akış ve tablolar için) */

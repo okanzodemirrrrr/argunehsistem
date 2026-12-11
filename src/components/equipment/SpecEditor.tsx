@@ -74,7 +74,7 @@ export async function saveSpecs(sb: SupabaseClient, equipmentId: string, rows: S
   }
 }
 
-const input = "h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20";
+const input = "h-8 w-full rounded-md border border-line-strong bg-surface px-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25";
 
 export function SpecEditor({
   rows, onChange, knownKeys,
@@ -144,7 +144,7 @@ export function SpecEditor({
       <datalist id={unitListId}>{SUGGESTED_UNITS.map((u) => <option key={u} value={u} />)}</datalist>
 
       {rows.length > 0 && (
-        <div className="mb-1 hidden grid-cols-[20px_1.3fr_1.2fr_0.7fr_0.8fr_28px] gap-2 px-1 text-xs font-medium text-slate-500 md:grid">
+        <div className="mb-1 hidden grid-cols-[20px_1.3fr_1.2fr_0.7fr_0.8fr_28px] gap-2 px-1 text-xs font-medium text-ink-muted md:grid">
           <span /><span>Anahtar</span><span>Değer</span><span>Birim</span><span>Raporda kullan</span><span />
         </div>
       )}
@@ -161,14 +161,14 @@ export function SpecEditor({
               onDragOver={(e) => { e.preventDefault(); setDragOver(i); }}
               onDragLeave={() => setDragOver((d) => (d === i ? null : d))}
               onDrop={(e) => { e.preventDefault(); drop(i); }}
-              className={clsx("rounded-md border bg-white p-1.5", dragOver === i ? "border-teal-500" : "border-slate-200", !r.value.trim() && "bg-slate-50/60")}
+              className={clsx("rounded-md border bg-surface p-1.5", dragOver === i ? "border-accent" : "border-line", !r.value.trim() && "bg-surface-2/60")}
             >
               <div className="grid grid-cols-[20px_1fr_28px] items-center gap-2 md:grid-cols-[20px_1.3fr_1.2fr_0.7fr_0.8fr_28px]">
                 <span
                   draggable
                   onDragStart={(e) => { dragFrom.current = i; e.dataTransfer.effectAllowed = "move"; }}
                   onDragEnd={() => setDragOver(null)}
-                  className="cursor-grab text-slate-400 active:cursor-grabbing"
+                  className="cursor-grab text-ink-muted active:cursor-grabbing"
                   title="Sürükleyerek sırala"
                 ><GripVertical size={16} /></span>
                 <div className="relative">
@@ -186,9 +186,9 @@ export function SpecEditor({
                       if (cleaned !== r.key) update(i, { key: cleaned });
                     }}
                   />
-                  {std && <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-teal-50 px-1 text-[10px] font-medium text-teal-800 ring-1 ring-teal-200">standart</span>}
+                  {std && <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-accent/10 px-1 text-[10px] font-medium text-accent ring-1 ring-accent/35">standart</span>}
                 </div>
-                <button type="button" onClick={() => remove(i)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 md:order-last" aria-label="Satırı sil">
+                <button type="button" onClick={() => remove(i)} className="rounded p-1 text-ink-muted hover:bg-err/10 hover:text-err md:order-last" aria-label="Satırı sil">
                   <Trash2 size={15} />
                 </button>
                 <div className="col-span-3 md:col-span-1">
@@ -212,9 +212,9 @@ export function SpecEditor({
               </div>
               {(warn || counter || dupes.has(n)) && (
                 <div className="mt-1 flex flex-wrap gap-3 pl-7 text-xs">
-                  {counter && <span className="text-slate-500">{counter}</span>}
-                  {warn && <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle size={12} />{warn}</span>}
-                  {dupes.has(n) && <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle size={12} />Bu standart anahtar birden fazla kez eklenmiş</span>}
+                  {counter && <span className="text-ink-muted">{counter}</span>}
+                  {warn && <span className="inline-flex items-center gap-1 text-warn"><AlertTriangle size={12} />{warn}</span>}
+                  {dupes.has(n) && <span className="inline-flex items-center gap-1 text-warn"><AlertTriangle size={12} />Bu standart anahtar birden fazla kez eklenmiş</span>}
                 </div>
               )}
             </li>
@@ -222,10 +222,10 @@ export function SpecEditor({
         })}
       </ul>
       <div className="mt-2 flex items-center gap-3">
-        <button type="button" onClick={() => onChange([...rows, emptyRow()])} className="inline-flex h-8 items-center gap-1 rounded-md border border-dashed border-slate-300 px-3 text-sm text-slate-700 hover:border-teal-500 hover:text-teal-800">
+        <button type="button" onClick={() => onChange([...rows, emptyRow()])} className="inline-flex h-8 items-center gap-1 rounded-md border border-dashed border-line-strong px-3 text-sm text-ink hover:border-accent hover:text-accent">
           <Plus size={14} /> Değer ekle
         </button>
-        <span className="text-xs text-slate-500">Boş değerli satırlar kaydedilmez.</span>
+        <span className="text-xs text-ink-muted">Boş değerli satırlar kaydedilmez.</span>
       </div>
     </div>
   );

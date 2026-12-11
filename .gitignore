@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Takım verisi yedekleri (depoya girmez)
 /backups
+
+# Playwright tema ekran görüntüleri
+/test-screenshots

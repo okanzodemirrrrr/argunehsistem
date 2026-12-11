@@ -1,4 +1,5 @@
 "use client";
+import { themeColor } from "@/lib/theme";
 import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useLoader, useThree } from "@react-three/fiber";
 import { Center, Environment, OrbitControls, useGLTF } from "@react-three/drei";
@@ -33,7 +34,7 @@ function Stl({ url }: { url: string }) {
   useMemo(() => geom.computeVertexNormals(), [geom]);
   return (
     <mesh geometry={geom} rotation={[-Math.PI / 2, 0, 0]}>
-      <meshStandardMaterial color="#94a3b8" metalness={0.3} roughness={0.5} side={THREE.DoubleSide} />
+      <meshStandardMaterial color={themeColor("ink-muted", "#9a9488")} metalness={0.3} roughness={0.5} side={THREE.DoubleSide} />
     </mesh>
   );
 }
@@ -56,9 +57,11 @@ export default function ModelViewer({
       dpr={[1, 1.5]}
       gl={{ preserveDrawingBuffer: false, antialias: true }}
     >
-      <color attach="background" args={["#f1f5f9"]} />
-      <ambientLight intensity={0.6} />
-      <directionalLight position={[5, 8, 5]} intensity={1.2} />
+      <color attach="background" args={[themeColor("canvas", "#070707")]} />
+      <gridHelper args={[8, 16, themeColor("ember", "#c2410c"), themeColor("line", "#2a2a2a")]} position={[0, -1.05, 0]} />
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[5, 8, 5]} intensity={1.1} />
+      <pointLight position={[-4, 3, -3]} intensity={18} color={themeColor("accent", "#ff7a1a")} />
       <Suspense fallback={null}>
         <Center>
           <Normalize>{format === "stl" ? <Stl url={url} /> : <Gltf url={url} />}</Normalize>

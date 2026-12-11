@@ -42,13 +42,13 @@ export default function SwapPage() {
     <div>
       <PageHeader title="SwaP özeti" subtitle="Ağırlık ve güç çekimi × adet; ekipmanların teknik değerlerinden otomatik hesaplanır (KTR 3.3)" />
       <div className="grid gap-4 lg:grid-cols-2">
-        <SideCard title="Elektronik Destek (ED)" accent="border-t-teal-500" data={summary.ED} testId="ED" />
-        <SideCard title="Elektronik Taarruz (ET)" accent="border-t-orange-500" data={summary.ET} testId="ET" />
+        <SideCard title="Elektronik Destek (ED)" accent="border-t-ed" data={summary.ED} testId="ED" />
+        <SideCard title="Elektronik Taarruz (ET)" accent="border-t-et" data={summary.ET} testId="ET" />
       </div>
       {summary["Diğer"].lines.length > 0 && (
-        <div className="mt-4"><SideCard title="Diğer kategoriler (ED/ET toplamlarına katılmaz)" accent="border-t-slate-400" data={summary["Diğer"]} testId="diger" /></div>
+        <div className="mt-4"><SideCard title="Diğer kategoriler (ED/ET toplamlarına katılmaz)" accent="border-t-line-strong" data={summary["Diğer"]} testId="diger" /></div>
       )}
-      <p className="mt-4 text-xs text-slate-500">
+      <p className="mt-4 text-xs text-ink-muted">
         Boyutlar toplanmaz, sadece listelenir. Ağırlık g girildiyse kg&apos;a, güç dBm/mW girildiyse W&apos;a çevrilerek hesaplanır.
         Değerleri ekipman sayfasındaki &quot;Teknik değerler&quot; bölümünden düzenleyin.
       </p>
@@ -61,33 +61,33 @@ function SideCard({ title, accent, data, testId }: { title: string; accent: stri
     <Card className={`border-t-4 ${accent} p-4`}>
       <h2 className="font-semibold">{title}</h2>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <div className="rounded-md bg-slate-50 p-3">
-          <div className="text-xs text-slate-500">Toplam ağırlık</div>
+        <div className="rounded-md bg-surface-2 p-3">
+          <div className="text-xs text-ink-muted">Toplam ağırlık</div>
           <div className="text-2xl font-semibold tabular-nums" data-testid={`swap-weight-${testId}`}>{fmtNumber(data.weightKg, 3)} kg</div>
         </div>
-        <div className="rounded-md bg-slate-50 p-3">
-          <div className="text-xs text-slate-500">Toplam güç çekimi</div>
+        <div className="rounded-md bg-surface-2 p-3">
+          <div className="text-xs text-ink-muted">Toplam güç çekimi</div>
           <div className="text-2xl font-semibold tabular-nums" data-testid={`swap-power-${testId}`}>{fmtNumber(data.powerW, 2)} W</div>
         </div>
       </div>
-      {data.lines.length === 0 ? <p className="mt-3 text-sm text-slate-500">Bu kategoride ekipman yok.</p> : (
+      {data.lines.length === 0 ? <p className="mt-3 text-sm text-ink-muted">Bu kategoride ekipman yok.</p> : (
         <table className="mt-3 w-full text-sm">
-          <thead><tr className="text-left text-xs text-slate-500"><th className="py-1 font-medium">Ekipman</th><th className="font-medium">Adet</th><th className="text-right font-medium">Ağırlık</th><th className="text-right font-medium">Güç</th><th className="pl-3 font-medium">Boyut</th></tr></thead>
-          <tbody className="divide-y divide-slate-100">
+          <thead><tr className="text-left text-xs text-ink-muted"><th className="py-1 font-medium">Ekipman</th><th className="font-medium">Adet</th><th className="text-right font-medium">Ağırlık</th><th className="text-right font-medium">Güç</th><th className="pl-3 font-medium">Boyut</th></tr></thead>
+          <tbody className="divide-y divide-line">
             {data.lines.map((l) => (
               <tr key={l.eq.id}>
                 <td className="py-1.5"><Link className="hover:underline" href={`/ekipmanlar/${l.eq.id}`}>{l.eq.name}</Link></td>
                 <td className="tabular-nums">{l.qty}</td>
-                <td className="text-right tabular-nums">{l.weightKg === null ? <span className="text-slate-400">—</span> : `${fmtNumber(l.weightKg * l.qty, 3)} kg`}</td>
-                <td className="text-right tabular-nums">{l.powerW === null ? <span className="text-slate-400">—</span> : `${fmtNumber(l.powerW * l.qty, 2)} W`}</td>
-                <td className="pl-3 text-xs text-slate-600">{l.size ?? "—"}</td>
+                <td className="text-right tabular-nums">{l.weightKg === null ? <span className="text-ink-muted">—</span> : `${fmtNumber(l.weightKg * l.qty, 3)} kg`}</td>
+                <td className="text-right tabular-nums">{l.powerW === null ? <span className="text-ink-muted">—</span> : `${fmtNumber(l.powerW * l.qty, 2)} W`}</td>
+                <td className="pl-3 text-xs text-ink-muted">{l.size ?? "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
       {data.missing.length > 0 && (
-        <div className="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="mt-3 rounded-md bg-warn/10 p-3 text-sm text-warn">
           <div className="mb-1 flex items-center gap-1 font-medium"><AlertTriangle size={14} /> Eksik veri</div>
           <ul className="space-y-0.5 text-xs">
             {data.missing.map((m) => <li key={m.eq.id}><Link href={`/ekipmanlar/${m.eq.id}`} className="underline">{m.eq.name}</Link>: {m.what.join(", ")}</li>)}

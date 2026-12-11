@@ -110,13 +110,13 @@ export function EquipmentForm({
     }
   }
 
-  const section = "rounded-lg border border-slate-200 bg-white p-4";
+  const section = "rounded-lg border border-line bg-surface p-4";
   const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-4";
 
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className={section}>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">Genel</h3>
+        <h3 className="mb-3 text-sm font-semibold text-ink">Genel</h3>
         <div className={grid}>
           <Field label="Ad *" className="sm:col-span-2"><Input required value={f.name} onChange={set("name")} /></Field>
           <Field label="Kategori"><Select value={f.category} onChange={set("category")}>{EQUIPMENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
@@ -138,12 +138,12 @@ export function EquipmentForm({
       </div>
 
       <div className={section}>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">Teknik değerler <span className="font-normal text-slate-500">(TYF / KTR)</span></h3>
+        <h3 className="mb-3 text-sm font-semibold text-ink">Teknik değerler <span className="font-normal text-ink-muted">(TYF / KTR)</span></h3>
         <SpecEditor rows={specRows} onChange={setSpecRows} knownKeys={knownKeys} />
       </div>
 
       <div className={section}>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">Hazır ürün riski</h3>
+        <h3 className="mb-3 text-sm font-semibold text-ink">Hazır ürün riski</h3>
         <div className={grid}>
           <Field label="Risk"><Select value={f.risk_level} onChange={set("risk_level")}>{RISK_LEVELS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Gerekçe" className="sm:col-span-2 lg:col-span-3"><Input value={f.risk_reason} onChange={set("risk_reason")} placeholder="Neden gri alan / riskli?" /></Field>
@@ -151,7 +151,7 @@ export function EquipmentForm({
       </div>
 
       <div className={section}>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">Karar kaydı <span className="font-normal text-slate-500">(KTR 3.1)</span></h3>
+        <h3 className="mb-3 text-sm font-semibold text-ink">Karar kaydı <span className="font-normal text-ink-muted">(KTR 3.1)</span></h3>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="Neden bunu seçtik?"><Textarea rows={4} value={f.decision_reason} onChange={set("decision_reason")} /></Field>
           <Field label="Alternatifler neydi?"><Textarea rows={4} value={f.decision_alternatives} onChange={set("decision_alternatives")} /></Field>
@@ -159,15 +159,15 @@ export function EquipmentForm({
       </div>
 
       <div className={section}>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">3D model</h3>
+        <h3 className="mb-3 text-sm font-semibold text-ink">3D model</h3>
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <input type="file" accept=".glb,.gltf,.stl" onChange={(e) => { setModelFile(e.target.files?.[0] ?? null); setRemoveModel(false); }} className="text-sm" />
+          <input type="file" aria-label="3D model dosyası" accept=".glb,.gltf,.stl" onChange={(e) => { setModelFile(e.target.files?.[0] ?? null); setRemoveModel(false); }} className="text-sm text-ink-muted file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line-strong file:bg-surface-2 file:px-3 file:py-1.5 file:text-sm file:text-ink hover:file:border-accent" />
           {initial?.model_path && !modelFile && (
-            <label className="flex items-center gap-1.5 text-slate-600">
+            <label className="flex items-center gap-1.5 text-ink-muted">
               <input type="checkbox" checked={removeModel} onChange={(e) => setRemoveModel(e.target.checked)} /> Mevcut modeli kaldır
             </label>
           )}
-          <span className="text-xs text-slate-500">GLB (önerilen), tek dosya GLTF veya STL · en fazla 100 MB</span>
+          <span className="text-xs text-ink-muted">GLB (önerilen), tek dosya GLTF veya STL · en fazla 100 MB</span>
         </div>
       </div>
 

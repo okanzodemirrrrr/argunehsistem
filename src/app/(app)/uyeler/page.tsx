@@ -63,33 +63,33 @@ export default function Members() {
       />
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs text-slate-500">
+          <thead className="bg-surface-2 text-left text-xs text-ink-muted">
             <tr><th className="px-4 py-2 font-medium">Ad</th><th className="px-4 py-2 font-medium">E-posta</th><th className="px-4 py-2 font-medium">Rol</th><th className="px-4 py-2 font-medium" title="Sistem Özeti sayfasını düzenleyebilir">İçerik yetkisi</th><th className="px-4 py-2 font-medium">Katılım</th>{isAdmin && <th />}</tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {profiles.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-2.5 font-medium">{p.full_name || "—"} {p.id === me.id && <span className="text-xs font-normal text-slate-400">(sen)</span>}</td>
-                <td className="px-4 py-2.5 text-slate-600">{p.email}</td>
+                <td className="px-4 py-2.5 font-medium">{p.full_name || "—"} {p.id === me.id && <span className="text-xs font-normal text-ink-muted">(sen)</span>}</td>
+                <td className="px-4 py-2.5 text-ink-muted">{p.email}</td>
                 <td className="px-4 py-2.5">
                   {isAdmin && p.id !== me.id ? (
                     <Select className="h-8 w-32" value={p.role} onChange={(e) => changeRole(p.id, e.target.value)}>
                       <option value="member">Üye</option><option value="admin">Admin</option>
                     </Select>
-                  ) : p.role === "admin" ? <Badge className="bg-teal-50 text-teal-800 ring-teal-200"><Shield size={11} /> Admin</Badge> : <Badge>Üye</Badge>}
+                  ) : p.role === "admin" ? <Badge className="bg-accent/10 text-accent ring-accent/35"><Shield size={11} /> Admin</Badge> : <Badge>Üye</Badge>}
                 </td>
                 <td className="px-4 py-2.5">
-                  {p.role === "admin" ? <span className="text-xs text-slate-400">her zaman</span> : isAdmin ? (
-                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                      <input type="checkbox" className="h-4 w-4 accent-teal-700" checked={!!p.can_edit_content} onChange={(e) => toggleContent(p.id, e.target.checked)} />
+                  {p.role === "admin" ? <span className="text-xs text-ink-muted">her zaman</span> : isAdmin ? (
+                    <label className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                      <input type="checkbox" className="h-4 w-4 accent-accent" checked={!!p.can_edit_content} onChange={(e) => toggleContent(p.id, e.target.checked)} />
                       Sistem Özeti
                     </label>
-                  ) : p.can_edit_content ? <Badge>Sistem Özeti</Badge> : <span className="text-xs text-slate-400">—</span>}
+                  ) : p.can_edit_content ? <Badge>Sistem Özeti</Badge> : <span className="text-xs text-ink-muted">—</span>}
                 </td>
-                <td className="px-4 py-2.5 text-slate-500">{new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
+                <td className="px-4 py-2.5 text-ink-muted">{new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
                 {isAdmin && (
                   <td className="px-4 py-2.5 text-right">
-                    {p.id !== me.id && <button onClick={() => remove(p.id, p.full_name || p.email)} className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Sil"><Trash2 size={15} /></button>}
+                    {p.id !== me.id && <button onClick={() => remove(p.id, p.full_name || p.email)} className="rounded p-1.5 text-ink-muted hover:bg-err/10 hover:text-err" aria-label="Sil"><Trash2 size={15} /></button>}
                   </td>
                 )}
               </tr>
@@ -97,13 +97,13 @@ export default function Members() {
           </tbody>
         </table>
       </Card>
-      {!isAdmin && <p className="mt-3 text-sm text-slate-500">Üye ekleme ve silme sadece takım kaptanındadır.</p>}
+      {!isAdmin && <p className="mt-3 text-sm text-ink-muted">Üye ekleme ve silme sadece takım kaptanındadır.</p>}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Yeni üye">
         {created ? (
           <div className="space-y-3 text-sm">
             <p>Hesap oluşturuldu. Bu bilgileri üyeye özelden iletin; ilk girişte <b>Profilim</b> sayfasından şifresini değiştirsin.</p>
-            <div className="rounded-md bg-slate-100 p-3 font-mono text-xs">E-posta: {created.email}<br />Geçici şifre: {created.password}</div>
+            <div className="rounded-md bg-surface-2 p-3 font-mono text-xs">E-posta: {created.email}<br />Geçici şifre: {created.password}</div>
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => navigator.clipboard.writeText(`ARGUN EH girişi\nE-posta: ${created.email}\nGeçici şifre: ${created.password}\n${window.location.origin}/giris`)}>Kopyala</Button>
               <Button onClick={() => { setCreated(null); setForm((f) => ({ ...f, password: randomPassword() })); }}>Bir üye daha</Button>
