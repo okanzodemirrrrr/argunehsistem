@@ -66,7 +66,7 @@ export default function DocumentsPage() {
               {teamView === "tumu" ? (docs.length ? <DocList docs={docs} layout="table" showOwner onChanged={reload} /> : empty) : (
                 <div className="grid gap-3 lg:grid-cols-2">
                   {groups.map((g) => (
-                    <Card key={g.id ?? "silinmis"} className={clsx("min-w-0 p-4", !g.items.length && "opacity-60")} data-testid="doc-group" data-member={g.id ?? "silinmis"}>
+                    <Card key={g.id ?? "silinmis"} className={clsx("min-w-0 p-4", !g.items.length && "border-dashed bg-transparent shadow-none")} data-testid="doc-group" data-member={g.id ?? "silinmis"}>
                       <div className="mb-2 flex items-center justify-between gap-2">
                         {g.id ? <Link href={`/belgelerim/uye/${g.id}`} className="inline-flex min-h-11 items-center font-display font-semibold text-ink hover:text-accent sm:min-h-0">{g.name}</Link>
                           : <span className="font-display font-semibold text-ink-muted">{g.name}</span>}

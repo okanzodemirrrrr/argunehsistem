@@ -66,7 +66,7 @@ export default function DraftsPage() {
           ) : (
             <div className="grid gap-3 lg:grid-cols-2">
               {groups.list.map((g) => (
-                <Card key={g.id} className={clsx("p-4", g.mine && "tech-corner border-ember/50", !g.items.length && !g.mine && "opacity-60")} data-testid="member-group" data-member={g.id}>
+                <Card key={g.id} className={clsx("p-4", g.mine && "tech-corner border-ember/50", !g.items.length && !g.mine && "border-dashed bg-transparent shadow-none")} data-testid="member-group" data-member={g.id}>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <Link href={`/rapor-taslaklari/uye/${g.id}`} className="inline-flex min-h-11 items-center font-display font-semibold text-ink hover:text-accent sm:min-h-0">{g.name}</Link>
                     <span className="text-xs text-ink-muted">{g.items.length} taslak</span>

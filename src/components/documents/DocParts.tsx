@@ -87,7 +87,7 @@ function Tags({ tags }: { tags: string[] }) {
 function DocCard({ d, showOwner, actions, onEdit }: { d: MemberDocument; showOwner: boolean; actions: ReturnType<typeof useDocActions>; onEdit: (d: MemberDocument) => void }) {
   const { nameOf } = useApp();
   return (
-    <li className={clsx("flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3", d.archived_at && "opacity-70")} data-testid="doc-card" data-doc={d.id}>
+    <li className={clsx("flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3", d.archived_at && "border-dashed")} data-testid="doc-card" data-doc={d.id}>
       <div className="flex min-w-0 items-start gap-3">
         <DocIcon d={d} />
         <div className="min-w-0 flex-1">
@@ -189,12 +189,13 @@ export function DocList({ docs, layout, showOwner, fixedOwner, onChanged }: {
                 </thead>
                 <tbody className="divide-y divide-line bg-surface">
                   {rows.map((d) => (
-                    <tr key={d.id} data-testid="doc-row" data-doc={d.id} className={clsx(d.archived_at && "opacity-70")}>
+                    <tr key={d.id} data-testid="doc-row" data-doc={d.id}>
                       <td className="max-w-96 px-3 py-2">
                         <div className="flex items-center gap-2.5">
                           <DocIcon d={d} size={16} />
                           <div className="min-w-0">
                             <Link href={`/belgelerim/${d.id}`} className="font-medium text-ink hover:text-accent hover:underline">{d.title}</Link>
+                            {d.archived_at && <Badge className="ml-1.5"><Archive size={11} /> Arşiv</Badge>}
                             <div className="mt-0.5"><Tags tags={d.tags} /></div>
                           </div>
                         </div>
