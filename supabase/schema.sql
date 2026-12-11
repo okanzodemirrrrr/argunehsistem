@@ -51,8 +51,10 @@ begin
 end $$;
 
 drop trigger if exists on_auth_user_created on auth.users;
+-- Not: Supabase admin API app_metadata'yı kullanıcıyı ekledikten SONRA ayrı bir UPDATE ile yazar,
+-- bu yüzden tetikleyici hem INSERT hem app_metadata UPDATE'inde çalışır.
 create trigger on_auth_user_created
-  after insert on auth.users
+  after insert or update of raw_app_meta_data on auth.users
   for each row execute function public.handle_new_user();
 
 -- Yardımcı fonksiyonlar (RLS içinde özyinelemeyi önlemek için security definer)

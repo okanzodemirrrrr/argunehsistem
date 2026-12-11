@@ -1,26 +1,33 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+/* Zengin metin içeriği (editör ve okuma görünümü) */
+.prose-argun { line-height: 1.6; color: #0f172a; font-size: 15px; }
+.prose-argun > * + * { margin-top: 0.6em; }
+.prose-argun h1 { font-size: 1.5em; font-weight: 700; margin-top: 1em; }
+.prose-argun h2 { font-size: 1.25em; font-weight: 650; margin-top: 1em; }
+.prose-argun h3 { font-size: 1.1em; font-weight: 600; margin-top: 0.8em; }
+.prose-argun ul { list-style: disc; padding-left: 1.4em; }
+.prose-argun ol { list-style: decimal; padding-left: 1.4em; }
+.prose-argun a { color: #0f766e; text-decoration: underline; }
+.prose-argun blockquote { border-left: 3px solid #cbd5e1; padding-left: 0.8em; color: #475569; }
+.prose-argun code { background: #f1f5f9; padding: 0.1em 0.3em; border-radius: 4px; font-family: var(--font-geist-mono), monospace; font-size: 0.9em; }
+.prose-argun pre { background: #0f172a; color: #e2e8f0; padding: 0.8em 1em; border-radius: 6px; overflow-x: auto; }
+.prose-argun pre code { background: none; padding: 0; color: inherit; }
+.prose-argun img { max-width: 100%; height: auto; border-radius: 4px; }
+.prose-argun img.ProseMirror-selectednode { outline: 3px solid #14b8a6; }
+.prose-argun table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.prose-argun th, .prose-argun td { border: 1px solid #cbd5e1; padding: 4px 8px; vertical-align: top; position: relative; }
+.prose-argun th { background: #f1f5f9; font-weight: 600; text-align: left; }
+.prose-argun .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(20, 184, 166, 0.15); pointer-events: none; }
+.prose-argun .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #14b8a6; pointer-events: none; }
+.ProseMirror { outline: none; min-height: 50vh; }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #94a3b8; float: left; height: 0; pointer-events: none; }

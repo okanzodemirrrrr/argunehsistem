@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Uygulama tamamen oturuma bağlı ve istemcide çizildiği için Cache Components kullanılmıyor.
+  // Playwright sunucu paketine gömülmesin (PDF route'u çalışma anında yükler)
+  serverExternalPackages: ["playwright", "playwright-core"],
   turbopack: {
     rules: {
       "*.css": {
