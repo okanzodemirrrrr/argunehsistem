@@ -9,19 +9,13 @@ import { Button, Card, Field, Input, PageHeader, Select, Spinner, Textarea } fro
 import { useDeadlines } from "@/components/report/Deadlines";
 import { daysLabel, daysLeft, deadlineText } from "@/lib/dates";
 import type { VideoCheck, VideoInfo, VideoScene } from "@/lib/types";
+import { VIDEO_SECTIONS } from "@/lib/draft-templates";
 
 const MAX_S = 15 * 60;
 const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 /** Şartname 6.1.3 puanlama bölümleri */
-const SECTIONS: { key: VideoScene["section"]; label: string; pct: number; desc: string; color: string }[] = [
-  { key: "ozet", label: "Sistem Özeti", pct: 20, color: "bg-ink-muted",
-    desc: "Alt sistemler, temel işlevler, frekans kapsaması, boyut/ağırlık, görseller. Detaylı teknik açıklamadan kaçının." },
-  { key: "gelistirme", label: "Geliştirme Süreci ve Testleri", pct: 40, color: "bg-info",
-    desc: "Detaylı tasarım; DKB ve YKB'lerin nicelik/niteliği; geliştirme testleri örneklerle; işlevler arayüz üzerinden; performans analizleri; mekanik ve güç tasarımı; prototipe giden süreç; testler veri ve grafiklerle." },
-  { key: "sistem_test", label: "Sistem Seviyesi Testler", pct: 40, color: "bg-accent",
-    desc: "Her görev için ölçeklendirilmiş senaryoda test; sistemin yarışmaya hazır olduğu test verileriyle gösterilir." },
-];
+const SECTIONS: readonly { key: VideoScene["section"]; label: string; pct: number; desc: string; color: string }[] = VIDEO_SECTIONS;
 const MAIN_HEADINGS = ["Sistem", "Donanım", "Yazılım", "Mekanik"];
 const KYS_STATUSES = ["Gönderilmedi", "Gönderildi"];
 

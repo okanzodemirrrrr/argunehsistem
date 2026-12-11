@@ -147,7 +147,9 @@ begin
 
   select * into v_last from public.activity_log
     where entity_type = 'report_draft' and entity_id = v_draft.id and actor_id = v_uid
-      and details->>'kind' = v_kind and created_at > now() - interval '2 minutes'
+      -- Oluşturduktan hemen sonra yapılan düzenleme "oluşturdu" satırına katılır (başlık da güncellenir)
+      and (details->>'kind' = v_kind or (v_kind = 'update' and details->>'kind' = 'create'))
+      and created_at > now() - interval '2 minutes'
     order by created_at desc limit 1;
   if v_last.id is not null then
     update public.activity_log set created_at = now(), entity_title = v_draft.title,

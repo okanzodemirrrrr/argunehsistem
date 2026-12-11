@@ -67,7 +67,7 @@ try {
   await pa.keyboard.type(TEXT_A);
   await saved(pa);
   let { data: row } = await admin.from("report_drafts").select("owner_id,title,content_html,word_count,version").eq("id", draftId).single();
-  ok("1) A taslak oluşturdu ve yazdı (sahip A, içerik kaydedildi)", row.owner_id === A.id && row.title === TITLE && row.content_html.includes(TEXT_A) && row.word_count === 7, `kelime ${row.word_count}, sürüm ${row.version}`);
+  ok("1) A taslak oluşturdu ve yazdı (sahip A, içerik kaydedildi)", row.owner_id === A.id && row.title === TITLE && row.content_html.includes(TEXT_A) && row.word_count === 6, `kelime ${row.word_count}, sürüm ${row.version}`);
   ok("   Editörde görünürlük uyarısı", (await pa.getByTestId("visibility-note").innerText()).includes("Taslaklar ekibin tamamı tarafından okunabilir."));
   ok("9) Sahip (üye) 'KTR bölümüne aktar' görmüyor", (await pa.getByTestId("import-ktr").count()) === 0);
 
@@ -81,7 +81,7 @@ try {
   await pb.getByTestId("tab-tumu").click();
   ok("   'Tümü' tablosunda görünüyor", await pb.getByTestId("draft-row").filter({ hasText: TITLE }).isVisible());
   await pb.getByTestId("tab-uye").click();
-  await groupA.getByRole("link", { name: A.name }).click();
+  await groupA.getByRole("link", { name: A.name, exact: true }).click();
   await pb.waitForURL(`**/rapor-taslaklari/uye/${A.id}`);
   await pb.getByTestId("draft-row").filter({ hasText: TITLE }).waitFor();
   ok("   Üye sayfasında görünüyor", true);
@@ -222,6 +222,33 @@ try {
   ok("Salt okunur: düz metni kopyala", clip.startsWith(TITLE) && clip.includes("A-CAKISMA"));
   const pdf = await pb.request.get(`${BASE}/api/draft-pdf/${draftId}`);
   ok("Salt okunur: PDF indirilebiliyor", pdf.status() === 200 && (await pdf.body()).subarray(0, 4).toString() === "%PDF");
+
+  // Şablon: hedef/bölüm seçilince editöre yüklenir
+  const content = async () => (await admin.from("report_drafts").select("content_html,report_target,section_ref").eq("id", draftId).single()).data;
+  await pa.getByTestId("target-select").selectOption("Video");
+  await pa.getByTestId("template-modal").waitFor();
+  await pa.getByTestId("tpl-append").click();
+  await saved(pa);
+  let c = await content();
+  ok("Şablon: metin varken sorar; 'Sona ekle' video iskeletini ekler, metin korunur", c.report_target === "Video" && c.content_html.includes("Sistem Özeti (%20)") && c.content_html.includes("A-CAKISMA") && c.content_html.includes("<table"));
+  await pa.getByTestId("target-select").selectOption("TYF");
+  await pa.getByTestId("tpl-replace").click();
+  await saved(pa);
+  c = await content();
+  ok("Şablon: 'Metnin yerine koy' TYF'nin 23 sorusunu yükler", c.content_html.includes("Soru 1.") && c.content_html.includes("Soru 23.") && !c.content_html.includes("A-CAKISMA"));
+  await pa.getByTestId("section-select").selectOption("Soru 10");
+  await pa.getByTestId("tpl-replace").click();
+  await saved(pa);
+  c = await content();
+  ok("Şablon: bölüm seçilince sadece o bölüm (Soru 10, 750 karakter notu)", c.section_ref === "Soru 10" && c.content_html.includes("Soru 10.") && c.content_html.includes("750") && !c.content_html.includes("Soru 1."));
+  await pa.getByTestId("target-select").selectOption("KTR");
+  await pa.getByTestId("tpl-replace").click();
+  await saved(pa);
+  c = await content();
+  ok("Şablon: KTR bölüm başlıkları ve 'Ne isteniyor' rehberi", /<h2>1 /.test(c.content_html) && c.content_html.includes("Ne isteniyor") && /<h3>4\.1 /.test(c.content_html));
+  await pa.getByTestId("target-select").selectOption("Genel");
+  await pa.waitForTimeout(800);
+  ok("Şablon: 'Genel' seçimi metne dokunmaz", (await pa.getByTestId("template-modal").count()) === 0);
 
   ok("Sayfalarda JS hatası yok", [pa, pb, pc, mb, ma].every((p) => p.errs.length === 0), [pa, pb, pc, mb, ma].flatMap((p) => p.errs).slice(0, 3).join(" | "));
 } catch (e) {

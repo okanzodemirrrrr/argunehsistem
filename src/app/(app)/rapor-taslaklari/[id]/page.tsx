@@ -12,6 +12,7 @@ import { Badge, Button, Card, ErrorText, Field, Input, Modal, Select, Spinner, T
 import { RichEditor } from "@/components/report/RichEditor";
 import { hydrateImages } from "@/components/report/images";
 import { StatusBadge, TargetBadge, ago, MissingTableNote } from "@/components/drafts/DraftParts";
+import { templateHtml, templateParts, type TemplatePart } from "@/lib/draft-templates";
 import {
   DRAFT_LIST_COLUMNS, DRAFT_STATUSES, DRAFT_TARGETS, canEditDraft, htmlToText, isMissingTable, lineDiff, wordCount,
   type Draft, type DraftComment, type DraftVersion,
@@ -41,6 +42,8 @@ export default function DraftPage() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [parts, setParts] = useState<TemplatePart[]>([]);
+  const [tpl, setTpl] = useState<{ html: string; label: string } | null>(null);
 
   const base = useRef(0);
   const pending = useRef<Patch>({});
@@ -153,6 +156,32 @@ export default function DraftPage() {
   }
   const diff = useMemo(() => (conflict && showDiff ? lineDiff(htmlToText(conflict.content_html), htmlToText(content)) : []), [conflict, showDiff, content]);
 
+  // ------------------------------------------------------------ şablon (hedef/bölüm seçilince)
+  const target = draft?.report_target;
+  useEffect(() => {
+    if (!target) return;
+    let live = true;
+    templateParts(sb, target).then((p) => { if (live) setParts(p); });
+    return () => { live = false; };
+  }, [sb, target]);
+
+  async function offerTemplate(t: Draft["report_target"], ref: string | null) {
+    const p = await templateParts(sb, t);
+    const html = templateHtml(p, ref);
+    if (!html) return;
+    const label = ref ? `${t} · ${ref}` : `${t} şablonu`;
+    const empty = wordCount(content) === 0 && !/<(img|table)\b/.test(content);
+    if (empty) applyTemplate(html, "replace", label);
+    else setTpl({ html, label });
+  }
+  function applyTemplate(html: string, mode: "replace" | "append", label: string) {
+    const next = mode === "replace" ? html : `${content}${html}`;
+    setContent(next);
+    queue({ content_html: next }, true);
+    setTpl(null);
+    setNote(`${label} yüklendi.`);
+  }
+
   // ------------------------------------------------------------ eylemler
   async function copyText() {
     await navigator.clipboard.writeText(`${title}\n\n${htmlToText(content)}`);
@@ -263,12 +292,19 @@ export default function DraftPage() {
           <Card className="space-y-3 p-4" data-testid="draft-settings">
             <h2 className="text-sm font-semibold">Taslak bilgileri</h2>
             <Field label="Hedef rapor">
-              <Select className="h-11 sm:h-9" value={draft.report_target} disabled={!canEdit} onChange={(e) => { const v = e.target.value as Draft["report_target"]; setDraft({ ...draft, report_target: v }); queue({ report_target: v }, true); }}>
+              <Select className="h-11 sm:h-9" value={draft.report_target} disabled={!canEdit} data-testid="target-select" onChange={(e) => { const v = e.target.value as Draft["report_target"]; setDraft({ ...draft, report_target: v, section_ref: null }); queue({ report_target: v, section_ref: null }, true); offerTemplate(v, null); }}>
                 {DRAFT_TARGETS.map((t) => <option key={t}>{t}</option>)}
               </Select>
             </Field>
-            <Field label="Bağlı bölüm (isteğe bağlı)" hint="Serbest metin, ör. 4.1 Sinyal Tespiti">
-              <Input className="h-11 sm:h-9" value={draft.section_ref ?? ""} disabled={!canEdit} placeholder="—" onChange={(e) => { setDraft({ ...draft, section_ref: e.target.value }); queue({ section_ref: e.target.value.trim() || null }); }} />
+            <Field label="Bağlı bölüm (isteğe bağlı)" hint={parts.length ? "Seçilen bölümün şablonu editöre yüklenir." : "Serbest metin, ör. 4.1 Sinyal Tespiti"}>
+              {parts.length > 0 ? (
+                <Select className="h-11 sm:h-9" value={draft.section_ref ?? ""} disabled={!canEdit} data-testid="section-select"
+                  onChange={(e) => { const v = e.target.value || null; setDraft({ ...draft, section_ref: v }); queue({ section_ref: v }, true); offerTemplate(draft.report_target, v); }}>
+                  <option value="">Tüm {draft.report_target === "Video" ? "video" : draft.report_target}</option>
+                  {draft.section_ref && !parts.some((p) => p.ref === draft.section_ref) && <option value={draft.section_ref}>{draft.section_ref}</option>}
+                  {parts.map((p) => <option key={p.ref} value={p.ref}>{p.ref}</option>)}
+                </Select>
+              ) : <Input className="h-11 sm:h-9" value={draft.section_ref ?? ""} disabled={!canEdit} placeholder="—" onChange={(e) => { setDraft({ ...draft, section_ref: e.target.value }); queue({ section_ref: e.target.value.trim() || null }); }} />}
             </Field>
             <Field label="Durum" hint={!isAdmin ? '"İncelendi" durumunu sadece admin verir.' : undefined}>
               <Select className="h-11 sm:h-9" value={draft.status} disabled={!canEdit} data-testid="status-select"
@@ -333,6 +369,18 @@ export default function DraftPage() {
 
       <VersionsModal open={versionsOpen} onClose={() => setVersionsOpen(false)} draftId={id} canEdit={canEdit}
         beforeRestore={flush} afterRestore={async () => { const { data } = await sb.from("report_drafts").select(DRAFT_LIST_COLUMNS).eq("id", id).single(); if (data) await adopt(data as Draft); setSaveState("saved"); }} />
+      <Modal open={!!tpl} onClose={() => setTpl(null)} title="Şablon yüklensin mi?">
+        {tpl && (
+          <div className="space-y-3" data-testid="template-modal">
+            <p className="text-sm text-ink-muted">Editörde zaten metin var. {tpl.label} nasıl yüklensin? Önceki hâl sürüm geçmişinden geri alınabilir.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => applyTemplate(tpl.html, "append", tpl.label)} className="min-h-11 sm:min-h-9" data-testid="tpl-append">Sona ekle</Button>
+              <Button variant="secondary" onClick={() => applyTemplate(tpl.html, "replace", tpl.label)} className="min-h-11 sm:min-h-9" data-testid="tpl-replace">Metnin yerine koy</Button>
+              <Button variant="ghost" onClick={() => setTpl(null)} className="min-h-11 sm:min-h-9">Yükleme</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
       {isAdmin && <ImportModal open={importOpen} onClose={() => setImportOpen(false)} draftId={id} beforeImport={flush} />}
     </div>
   );
