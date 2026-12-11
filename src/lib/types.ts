@@ -109,12 +109,14 @@ export type Activity = {
   created_at: string;
 };
 
+export type DeadlineKind = "basvuru" | "tyf_due" | "tyf_result" | "ktr_due" | "ktr_result" | "video_due" | "finalist" | "yarisma" | "teknofest" | "diger";
 export type Deadline = {
   id: string;
-  key: string;
+  kind: DeadlineKind;
   label: string;
   date: string | null;
   date_end: string | null;
+  date_text: string | null;
   time_text: string | null;
   note: string | null;
   sort_order: number;
@@ -143,6 +145,8 @@ export type VideoInfo = {
   submission: string | null;
   youtube_url: string | null;
   notes: string | null;
+  kys_status: string;
+  kys_sent_at: string | null;
   updated_by: string | null;
   updated_at: string;
 };
@@ -153,6 +157,7 @@ export type VideoScene = {
   duration_s: number | null;
   shows: string;
   narration: string;
+  section: "ozet" | "gelistirme" | "sistem_test";
   responsible_id: string | null;
   sort_order: number;
   updated_by: string | null;

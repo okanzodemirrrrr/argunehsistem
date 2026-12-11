@@ -2,25 +2,38 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowLeft, Plus, Trash2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, ExternalLink, ScrollText, AlertTriangle } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/AppShell";
 import { Button, Card, Field, Input, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
 import { useDeadlines } from "@/components/report/Deadlines";
-import { daysLabel, daysLeft, fmtDate } from "@/lib/dates";
+import { daysLabel, daysLeft, deadlineText } from "@/lib/dates";
 import type { VideoCheck, VideoInfo, VideoScene } from "@/lib/types";
 
 const MAX_S = 15 * 60;
-const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** Şartname 6.1.3 puanlama bölümleri */
+const SECTIONS: { key: VideoScene["section"]; label: string; pct: number; desc: string; color: string }[] = [
+  { key: "ozet", label: "Sistem Özeti", pct: 20, color: "bg-teal-500",
+    desc: "Alt sistemler, temel işlevler, frekans kapsaması, boyut/ağırlık, görseller. Detaylı teknik açıklamadan kaçının." },
+  { key: "gelistirme", label: "Geliştirme Süreci ve Testleri", pct: 40, color: "bg-sky-500",
+    desc: "Detaylı tasarım; DKB ve YKB'lerin nicelik/niteliği; geliştirme testleri örneklerle; işlevler arayüz üzerinden; performans analizleri; mekanik ve güç tasarımı; prototipe giden süreç; testler veri ve grafiklerle." },
+  { key: "sistem_test", label: "Sistem Seviyesi Testler", pct: 40, color: "bg-orange-500",
+    desc: "Her görev için ölçeklendirilmiş senaryoda test; sistemin yarışmaya hazır olduğu test verileriyle gösterilir." },
+];
+const MAIN_HEADINGS = ["Sistem", "Donanım", "Yazılım", "Mekanik"];
+const KYS_STATUSES = ["Gönderilmedi", "Gönderildi"];
 
 export default function VideoPage() {
   const sb = supabaseBrowser();
   const { profiles, nameOf } = useApp();
-  const deadlines = useDeadlines();
+  const { rows: deadlines } = useDeadlines();
   const [info, setInfo] = useState<VideoInfo | null>(null);
   const [scenes, setScenes] = useState<VideoScene[]>([]);
   const [checks, setChecks] = useState<VideoCheck[]>([]);
   const [newItem, setNewItem] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -32,20 +45,20 @@ export default function VideoPage() {
       setInfo((a.data as VideoInfo) ?? null);
       setScenes((b.data as VideoScene[]) ?? []);
       setChecks((c.data as VideoCheck[]) ?? []);
+      setLoaded(true);
     })();
   }, [sb]);
 
   async function saveInfo(patch: Partial<VideoInfo>) {
+    setInfo((x) => (x ? { ...x, ...patch } : x));
     const { data } = await sb.from("video_info").update(patch).eq("id", 1).select().single();
     if (data) setInfo(data as VideoInfo);
   }
-  async function saveScene(id: string, patch: Partial<VideoScene>) {
-    await sb.from("video_scenes").update(patch).eq("id", id);
-  }
+  const saveScene = (id: string, patch: Partial<VideoScene>) => sb.from("video_scenes").update(patch).eq("id", id);
   const editScene = (id: string, patch: Partial<VideoScene>) => setScenes((x) => x.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   async function addScene() {
     const n = scenes.length ? Math.max(...scenes.map((s) => s.scene_no)) + 1 : 1;
-    const { data } = await sb.from("video_scenes").insert({ scene_no: n, sort_order: n }).select().single();
+    const { data } = await sb.from("video_scenes").insert({ scene_no: n, sort_order: n, section: scenes.at(-1)?.section ?? "ozet" }).select().single();
     if (data) setScenes((x) => [...x, data as VideoScene]);
   }
   async function delScene(id: string) {
@@ -68,63 +81,94 @@ export default function VideoPage() {
     setChecks((x) => x.filter((c) => c.id !== id));
   }
 
-  if (!info || !deadlines) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!loaded || !deadlines) return <div className="flex justify-center p-10"><Spinner /></div>;
   const total = scenes.reduce((n, s) => n + (s.duration_s ?? 0), 0);
-  const due = deadlines.find((d) => d.key === "video_due");
+  const due = deadlines.find((d) => d.kind === "video_due" && d.date);
   const left = daysLeft(due?.date ?? null);
-
-  const verify = <span className="text-xs text-amber-700">şartnameden doğrula</span>;
-  const infoField = (label: string, k: keyof VideoInfo, hint?: string) => (
-    <Field label={label} hint={hint}>
-      <Input defaultValue={(info[k] as string | null) ?? ""} placeholder="—" onBlur={(e) => { if ((info[k] ?? "") !== e.target.value) saveInfo({ [k]: e.target.value || null }); }} />
-      {!info[k] && verify}
-    </Field>
-  );
+  const bySection = SECTIONS.map((sec) => ({ ...sec, secs: scenes.filter((s) => s.section === sec.key).reduce((n, s) => n + (s.duration_s ?? 0), 0) }));
 
   return (
     <div>
       <Link href="/raporlar" className="mb-2 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft size={14} /> Raporlar</Link>
-      <PageHeader title="Sistem Tanımlama Videosu" subtitle={due?.date ? `Son teslim: ${fmtDate(due.date)}${due.time_text ? ", " + due.time_text : ""} · ${daysLabel(left)}` : undefined} />
+      <PageHeader title="Sistem Tanımlama Videosu" subtitle={due ? `Son teslim: ${deadlineText(due)} · ${daysLabel(left)}` : "Takvimde video teslim tarihi yok"} />
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <Card className="p-4">
-          <h2 className="mb-2 font-semibold">Amaç</h2>
-          <Textarea className="min-h-28" defaultValue={info.purpose} onBlur={(e) => { if (e.target.value !== info.purpose) saveInfo({ purpose: e.target.value }); }} />
-          {info.notes && <p className="mt-2 text-xs text-slate-500">{info.notes}</p>}
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="font-semibold">Teslim bilgileri</h2>
-          {infoField("Süre", "max_duration")}
-          {infoField("Minimum kalite", "min_quality")}
-          {infoField("Dosya formatı", "file_format")}
-          {infoField("Maksimum boyut", "max_size")}
-          <Field label="Gönderim"><Textarea className="min-h-20" defaultValue={info.submission ?? ""} onBlur={(e) => saveInfo({ submission: e.target.value || null })} /></Field>
-          <Field label="YouTube linki">
-            <div className="flex gap-1.5">
-              <Input defaultValue={info.youtube_url ?? ""} placeholder="https://youtu.be/…" onBlur={(e) => saveInfo({ youtube_url: e.target.value.trim() || null })} />
-              {info.youtube_url && /^https:\/\//.test(info.youtube_url) && <a href={info.youtube_url} target="_blank" rel="noreferrer" className="flex items-center px-2 text-slate-500"><ExternalLink size={16} /></a>}
+      {/* Şartname 6.1.3 kuralları */}
+      <Card className="border-l-4 border-l-orange-500 p-4" data-testid="video-rules">
+        <h2 className="mb-2 flex items-center gap-2 font-semibold"><ScrollText size={17} className="text-orange-600" /> Kurallar (şartname 6.1.3)</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+          <li>Video <b>15 dakikayı geçmemeli</b>. Çözünürlük <b>en az 720p</b>.</li>
+          <li>Takımın kendi YouTube kanalına yüklenir, link <b>KYS</b>&apos;den gönderilir; herkese açık olması zorunlu değil ama <b>link üzerinden erişilemeyen video değerlendirilmez</b>.</li>
+          <li>Videodaki sistem ile yarışma alanına getirilen sistem <b>birebir aynı</b> olmalı (şartnamede belirtilen değişiklikler hariç).</li>
+          <li>Gerekirse hakem heyeti çevrim içi sunum isteyebilir.</li>
+        </ul>
+        <div className="mt-3 rounded-md bg-slate-50 p-3 text-sm">
+          <div className="mb-1.5 font-medium text-slate-700">Zorunlu ana başlıklar</div>
+          <div className="flex flex-wrap gap-1.5">
+            {MAIN_HEADINGS.map((h) => <span key={h} className="rounded bg-slate-900 px-2 py-0.5 text-xs font-medium text-teal-200">{h}</span>)}
+          </div>
+          <p className="mt-2 text-slate-600">Video mühendislik hesapları/analizlerini içermeli ve tüm EH işlevlerinin hazır olduğunu göstermeli.</p>
+        </div>
+      </Card>
+
+      {/* Puanlama bölümleri */}
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {SECTIONS.map((s) => (
+          <Card key={s.key} className="p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="flex items-center gap-2 font-medium"><span className={clsx("h-2.5 w-2.5 rounded-full", s.color)} />{s.label}</h3>
+              <span className="text-lg font-semibold text-slate-800">%{s.pct}</span>
             </div>
-          </Field>
-          {info.updated_by && <p className="text-xs text-slate-400">Son düzenleyen: {nameOf(info.updated_by)}</p>}
-        </Card>
+            <p className="mt-1 text-sm text-slate-600">{s.desc}</p>
+          </Card>
+        ))}
       </div>
 
+      {/* Sahne planı */}
       <Card className="mt-4 overflow-x-auto">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
           <h2 className="font-semibold">Sahne planı</h2>
-          <span className={clsx("text-sm tabular-nums", total > MAX_S ? "font-semibold text-red-600" : "text-slate-600")} data-testid="video-total">
-            Toplam {fmtDur(total)} / 15:00{total > MAX_S ? " — süre aşıldı" : ""}
+          <span className={clsx("rounded px-2 py-0.5 text-sm tabular-nums", total > MAX_S ? "bg-red-50 font-semibold text-red-700" : "text-slate-600")} data-testid="video-total">
+            {total > MAX_S && <AlertTriangle size={14} className="mr-1 inline" />}
+            Toplam {fmtDur(total)} / 15:00{total > MAX_S ? ` — ${fmtDur(total - MAX_S)} fazla, video 15 dakikayı geçemez` : ""}
           </span>
         </div>
+
+        {/* Süre dağılımı (öneri) */}
+        <div className="border-b border-slate-200 px-4 py-3" data-testid="video-distribution">
+          <div className="mb-1.5 text-xs font-medium text-slate-500">Süre dağılımı <span className="font-normal">(puan ağırlığıyla karşılaştırma, sadece öneri)</span></div>
+          <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
+            {bySection.map((s) => total > 0 && <div key={s.key} className={s.color} style={{ width: `${(s.secs / total) * 100}%` }} title={s.label} />)}
+          </div>
+          <div className="mt-2 grid gap-1 text-xs sm:grid-cols-3">
+            {bySection.map((s) => {
+              const pct = total ? Math.round((s.secs / total) * 100) : 0;
+              const diff = pct - s.pct;
+              return (
+                <div key={s.key} className="flex items-center gap-1.5">
+                  <span className={clsx("h-2 w-2 rounded-full", s.color)} />
+                  <span className="text-slate-700">{s.label}:</span>
+                  <span className="tabular-nums">{fmtDur(s.secs)} (%{pct})</span>
+                  <span className={clsx("tabular-nums", Math.abs(diff) > 10 ? "text-amber-700" : "text-slate-400")}>öneri %{s.pct}{Math.abs(diff) > 10 ? (diff > 0 ? " ↓" : " ↑") : ""}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs text-slate-500">
-            <tr><th className="px-3 py-2 font-medium">No</th><th className="px-2 font-medium">Süre (sn)</th><th className="px-2 font-medium">Ne gösterilir</th><th className="px-2 font-medium">Ne anlatılır</th><th className="px-2 font-medium">Sorumlu</th><th /></tr>
+            <tr><th className="px-3 py-2 font-medium">No</th><th className="px-2 font-medium">Süre (sn)</th><th className="px-2 font-medium">Bölüm</th><th className="px-2 font-medium">Ne gösterilir</th><th className="px-2 font-medium">Ne anlatılır</th><th className="px-2 font-medium">Sorumlu</th><th /></tr>
           </thead>
           <tbody className="divide-y divide-slate-100 align-top">
             {scenes.map((s) => (
-              <tr key={s.id}>
-                <td className="w-16 px-3 py-1.5"><Input className="h-8" inputMode="numeric" value={s.scene_no} onChange={(e) => editScene(s.id, { scene_no: Number(e.target.value.replace(/\D/g, "")) || 0 })} onBlur={() => saveScene(s.id, { scene_no: s.scene_no })} /></td>
-                <td className="w-24 px-2 py-1.5"><Input className="h-8" inputMode="numeric" value={s.duration_s ?? ""} onChange={(e) => editScene(s.id, { duration_s: e.target.value.replace(/\D/g, "") ? Number(e.target.value.replace(/\D/g, "")) : null })} onBlur={() => saveScene(s.id, { duration_s: s.duration_s })} /></td>
+              <tr key={s.id} data-testid="scene-row">
+                <td className="w-16 px-3 py-1.5"><Input className="h-8" inputMode="numeric" aria-label="Sahne no" value={s.scene_no} onChange={(e) => editScene(s.id, { scene_no: Number(e.target.value.replace(/\D/g, "")) || 0 })} onBlur={() => saveScene(s.id, { scene_no: s.scene_no })} /></td>
+                <td className="w-24 px-2 py-1.5"><Input className="h-8" inputMode="numeric" aria-label="Süre (sn)" value={s.duration_s ?? ""} onChange={(e) => editScene(s.id, { duration_s: e.target.value.replace(/\D/g, "") ? Number(e.target.value.replace(/\D/g, "")) : null })} onBlur={() => saveScene(s.id, { duration_s: s.duration_s })} /></td>
+                <td className="w-44 px-2 py-1.5">
+                  <Select className="h-8" aria-label="Bölüm" value={s.section} onChange={(e) => { const v = e.target.value as VideoScene["section"]; editScene(s.id, { section: v }); saveScene(s.id, { section: v }); }}>
+                    {SECTIONS.map((x) => <option key={x.key} value={x.key}>{x.label} (%{x.pct})</option>)}
+                  </Select>
+                </td>
                 <td className="min-w-56 px-2 py-1.5"><Textarea className="min-h-16" value={s.shows} onChange={(e) => editScene(s.id, { shows: e.target.value })} onBlur={() => saveScene(s.id, { shows: s.shows })} /></td>
                 <td className="min-w-56 px-2 py-1.5"><Textarea className="min-h-16" value={s.narration} onChange={(e) => editScene(s.id, { narration: e.target.value })} onBlur={() => saveScene(s.id, { narration: s.narration })} /></td>
                 <td className="w-40 px-2 py-1.5">
@@ -138,25 +182,51 @@ export default function VideoPage() {
           </tbody>
         </table>
         <div className="p-3"><Button size="sm" variant="secondary" onClick={addScene}><Plus size={14} /> Sahne ekle</Button></div>
-        <p className="px-4 pb-3 text-xs text-slate-500">Başlangıç planı şartnamedeki puan dağılımına göre (Sistem Özeti %20, Geliştirme Süreci ve Testleri %40, Sistem Seviyesi Testler %40); süreler öneridir.</p>
       </Card>
 
-      <Card className="mt-4 p-4">
-        <h2 className="mb-2 font-semibold">Çekim kontrol listesi <span className="text-sm font-normal text-slate-500">({checks.filter((c) => c.done).length}/{checks.length})</span></h2>
-        <ul className="space-y-1">
-          {checks.map((c) => (
-            <li key={c.id} className="group flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={c.done} onChange={() => toggle(c)} className="h-4 w-4 accent-teal-700" />
-              <span className={clsx(c.done && "text-slate-400 line-through")}>{c.item}</span>
-              <button onClick={() => delCheck(c.id)} className="ml-auto hidden text-slate-400 hover:text-red-600 group-hover:block" aria-label="Maddeyi sil"><Trash2 size={13} /></button>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-2 flex gap-2">
-          <Input className="h-8" placeholder="Yeni madde" value={newItem} onChange={(e) => setNewItem(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCheck()} />
-          <Button size="sm" variant="secondary" onClick={addCheck}><Plus size={14} /></Button>
-        </div>
-      </Card>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+        {/* Teslim bilgileri */}
+        {info ? (
+          <Card className="space-y-3 p-4">
+            <h2 className="font-semibold">Teslim bilgileri</h2>
+            <Field label="YouTube linki">
+              <div className="flex gap-1.5">
+                <Input defaultValue={info.youtube_url ?? ""} placeholder="https://youtu.be/…" onBlur={(e) => { if ((info.youtube_url ?? "") !== e.target.value.trim()) saveInfo({ youtube_url: e.target.value.trim() || null }); }} />
+                {info.youtube_url && /^https:\/\//.test(info.youtube_url) && <a href={info.youtube_url} target="_blank" rel="noreferrer" className="flex items-center px-2 text-slate-500" aria-label="Videoyu aç"><ExternalLink size={16} /></a>}
+              </div>
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="KYS gönderim durumu">
+                <Select value={info.kys_status ?? "Gönderilmedi"} onChange={(e) => saveInfo({ kys_status: e.target.value, kys_sent_at: e.target.value === "Gönderildi" ? (info.kys_sent_at ?? new Date().toISOString().slice(0, 10)) : null })}>
+                  {KYS_STATUSES.map((k) => <option key={k}>{k}</option>)}
+                </Select>
+              </Field>
+              <Field label="Gönderim tarihi"><Input type="date" value={info.kys_sent_at ?? ""} onChange={(e) => saveInfo({ kys_sent_at: e.target.value || null })} disabled={info.kys_status !== "Gönderildi"} /></Field>
+            </div>
+            <Field label="Amaç / notlar"><Textarea className="min-h-24" defaultValue={info.purpose} onBlur={(e) => { if (e.target.value !== info.purpose) saveInfo({ purpose: e.target.value }); }} /></Field>
+            <p className="text-xs text-slate-500">Dosya formatı ve boyut sınırı şartnamede belirtilmemiş: <span className="text-amber-700">şartnameden / KYS duyurularından doğrula</span>.</p>
+            {info.updated_by && <p className="text-xs text-slate-400">Son düzenleyen: {nameOf(info.updated_by)}</p>}
+          </Card>
+        ) : <Card className="p-4 text-sm text-slate-500">Video bilgileri yüklenemedi (veritabanı güncellemesi çalıştırıldı mı?).</Card>}
+
+        {/* Kontrol listesi */}
+        <Card className="p-4">
+          <h2 className="mb-2 font-semibold">Kontrol listesi <span className="text-sm font-normal text-slate-500">({checks.filter((c) => c.done).length}/{checks.length})</span></h2>
+          <ul className="space-y-1">
+            {checks.map((c) => (
+              <li key={c.id} className="group flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={c.done} onChange={() => toggle(c)} className="h-4 w-4 shrink-0 accent-teal-700" aria-label={c.item} />
+                <span className={clsx(c.done && "text-slate-400 line-through")}>{c.item}</span>
+                <button onClick={() => delCheck(c.id)} className="ml-auto hidden text-slate-400 hover:text-red-600 group-hover:block" aria-label="Maddeyi sil"><Trash2 size={13} /></button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex gap-2">
+            <Input className="h-8" placeholder="Yeni madde" value={newItem} onChange={(e) => setNewItem(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCheck()} />
+            <Button size="sm" variant="secondary" onClick={addCheck}><Plus size={14} /></Button>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

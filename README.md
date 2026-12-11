@@ -76,9 +76,12 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 Proje tarifi Ekipmanlar bölümünün ortasında ("KTR bölüm 3.1") kesilmiş olarak geldi. Kalan kısım için aşağıdaki makul kararlar verildi:
 
 - **KTR şablonu:** Resmî yapı (1 Temel Sistem Özeti 10, 2 Organizasyon Özeti 5, 3 Detaylı Tasarım Özeti 25, 4 ED Görevleri 20, 5 ET Görevleri 20, 6 Simülasyon ve Test 15, 7 Referanslar; + 5 puan Rapor Düzeni). Eski 12 bölümlük taslak `002_v2.sql` ile dönüştürüldü: eşleşen bölümler aynı satırla (sürüm geçmişi korunarak) yeni numaraya taşındı, eşleşmeyenlerin içeriği "Eski taslaktan taşınan not" başlığıyla hedef bölümün sonuna eklendi, sürümleri/görevleri/ekleri hedefe bağlandı. Dönüşüm öncesi kopya `report_sections_backup_v2` ve `report_section_versions_backup_v2` tablolarında (uygulamadan okunamaz). "Ne isteniyor?" metinleri 2026 şartnamesinden özetlendi. Tamamlanma oranı alt bölümlerden hesaplanır (başlıklar hariç).
-- **Takvim:** teknofest.org EH sayfasındaki 2026 takvimi esas alındı (TYF 01.04, TYF sonuç 20.04, KTR 05.06, KTR sonuç 13.07, Video 16.08, finalist 26.08, yarışma 18–20.09.2026). Şartname V1.0 PDF'indeki tarihler farklı (TYF 24.03, KTR 30.04, Video 29.07); güncel olan sitedeki takvim kabul edildi. Tarihler `/raporlar`'dan düzenlenebilir.
+- **Takvim:** Şartname Tablo 2'deki 2026 tarihleri seed edilir (Başvuru 10.03, TYF 24.03 17:00, TYF sonuç 10.04, KTR 30.04 17:00, KTR sonuç 13.07, Video 29.07 17:00 TSİ, Finalist 07.08, Yarışma "Ağustos–Eylül 2026", TEKNOFEST 30.09–04.10). teknofest.org sayfasındaki tarihler farklı görünse de istek üzerine şartname esas alındı. Her satırın bir **türü** var (Başvuru, TYF teslim … TEKNOFEST, Diğer); kartların teslim tarihi `tyf_due` / `ktr_due` / `video_due` türlerinden gelir, aynı türden birden fazla satır varsa en erken tarih kullanılır. Kesin tarihi olmayan satırlar serbest metin (ör. "Ağustos–Eylül 2026") ve sıralama için yaklaşık bir aralık (01.08–30.09) tutar.
+- **Kart sırası:** TYF, KTR ve Video kartları teslim tarihine göre otomatik sıralanır; tarih eşit veya boşsa TYF → KTR → Video. "Geçti" rozeti ve "YYYY takvimi" etiketi teslim tarihinin yılından gelir.
+- **Yeni yıla kaydırma:** `shift_deadlines(yıl)` tüm tarihleri (ve serbest metindeki yılı) ileri alır; önce takvimin tam kopyası `deadline_shift_backups` tablosuna yazılır. "Kaydırmayı geri al" en son kaydırmayı geri yükler; kaydırmadan sonra yapılan takvim düzenlemeleri de geri alınır (onay penceresinde yazıyor). Yıl farkı 1–10.
+- **Video:** Kurallar ve puanlama bölümleri şartname 6.1.3'ten. Her sahne bir bölüme (Sistem Özeti %20 / Geliştirme Süreci ve Testleri %40 / Sistem Seviyesi Testler %40) bağlıdır; süre dağılımı yalnızca öneri olarak, ±10 puandan fazla sapınca sarıyla gösterilir. KYS gönderim durumu "Gönderilmedi / Gönderildi" + tarih.
 - **TYF:** Projede daha önce bir `/tyf` sayfası yoktu; sıfırdan yazıldı. Şartnamede TYF soruları ve karakter sınırları yazmıyor, bu yüzden soru uydurulmadı: 23 boş soru yuvası var, soru metni ve sınırı her sorunun ayarından resmî şablona göre girilir. Her soruya bir "Ekipmanlardan öner" türü (toplam güç, kanal sayısı, çalışma bandı, bant başına güç + dBi, SwaP) atanabilir.
-- **Video:** Süre (≤15 dk), kalite (≥720p), YouTube + KYS gönderimi ve puan dağılımı şartnameden. Dosya formatı ve boyut sınırı şartnamede yok: boş bırakıldı, "şartnameden doğrula" notu var. Sahne süreleri öneridir.
+- **Video dosya formatı/boyutu:** Şartnamede yok; sayfada "şartnameden doğrula" notu var. Başlangıç sahne süreleri öneridir.
 - **Sistem Özeti:** Başlangıç içeriği `src/content/system-content.json` (veritabanına `003_system_content_seed.sql` ile yüklenir, ardından sitede düzenlenir). Sayı ve fiyat uydurulmadı; teknik ifadeler şartnamede geçenlerle sınırlı.
 - **Teknik değerler:** Eski sabit sütunlar (`freq_min_mhz`, `output_power_w` …) silinmedi; `002_v2.sql` dolu olanları `equipment_specs` satırlarına çevirdi (doğrulama sorgusu dahil). Kod artık sadece `equipment_specs` kullanır. Standart anahtarlar: Boyut, Ağırlık, Güç çekimi, Besleme, Çıkış gücü, Frekans aralığı (ve Frekans min/maks), Anlık bant genişliği, Kanal sayısı, Anten kazancı. "Ortak/Mekanik/Güç…" kategorileri SwaP'ta ED/ET toplamlarına katılmaz, ayrı listelenir.
 - **Sayfa tahmini:** A4, 11 pt, tek sütun varsayımıyla sayfa başına 450 kelime; görsel başına 0,35, tablo satırı başına 0,035 ve kod satırı başına 0,02 sayfa eklenir (`src/lib/pages.ts`). Kesin sayı için "PDF yap" düğmesi gerçek sayfa sayısını pdf-lib ile ölçer. Bu sayıya **kapak sayfası dahildir**; kapaksız ölçmek için `?cover=0` kullanılabilir.
@@ -108,6 +111,10 @@ node scripts/backup.mjs etiket
 ```powershell
 node scripts/e2e-check.mjs
 ```
+```powershell
+node scripts/e2e-raporlar.mjs
+```
+`e2e-raporlar.mjs --mock` takvim/TYF/video isteklerini bellekte taklit eder; SQL çalıştırılmadan arayüzü sınamak için.
 ```powershell
 npx eslint src
 ```

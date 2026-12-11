@@ -273,29 +273,37 @@ insert into public.video_info (id, purpose, max_duration, min_quality, submissio
  'Dosya formatı ve boyut sınırı şartnamede belirtilmemiş: şartnameden / KYS duyurularından doğrulayın. Puanlama: Sistem Özeti %20, Geliştirme Süreci ve Testleri %40, Sistem Seviyesi Testler %40.')
 on conflict (id) do nothing;
 
+alter table public.video_info add column if not exists kys_status text not null default 'Gönderilmedi';
+alter table public.video_info add column if not exists kys_sent_at date;
+
 create table if not exists public.video_scenes (
   id uuid primary key default gen_random_uuid(),
   scene_no int not null default 1,
   duration_s int check (duration_s is null or duration_s >= 0),
   shows text not null default '',
   narration text not null default '',
+  section text not null default 'ozet',
   responsible_id uuid references public.profiles(id) on delete set null,
   sort_order int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-insert into public.video_scenes (scene_no, duration_s, shows, narration, sort_order)
+-- Her sahne şartnamedeki puanlama bölümlerinden birine bağlı (6.1.3)
+alter table public.video_scenes add column if not exists section text not null default 'ozet';
+alter table public.video_scenes drop constraint if exists video_scenes_section_check;
+alter table public.video_scenes add constraint video_scenes_section_check check (section in ('ozet','gelistirme','sistem_test'));
+insert into public.video_scenes (scene_no, duration_s, shows, narration, section, sort_order)
 select * from (values
- (1, 60,  'Takım logosu, sistemin genel görüntüsü', 'Sistem Özeti (%20): EH sistemini ve amacını tek cümleyle tanıt.', 1),
- (2, 120, 'Blok şema: ED ve ET zincirleri, alt sistemler', 'Hangi alt sistemlerden oluştuğu, temel işlevler, frekans kapsaması, boyut/ağırlık. Detaya girme.', 2),
- (3, 150, 'DKB/YKB listesi, donanım yakın çekimleri', 'Geliştirme Süreci (%40): donanım ve yazılım konfigürasyon birimleri.', 3),
- (4, 120, 'Mekanik çizimden prototipe geçiş, güç tasarımı', 'Mekanik ve güç tasarımı; çizimden prototiplemeye süreç.', 4),
- (5, 120, 'Kullanıcı arayüzü ekran kaydı', 'Sistem işlevleri arayüz üzerinden; kullanımın özet anlatımı.', 5),
- (6, 90,  'Geliştirme testleri: ölçüm verileri ve grafikler', 'Geliştirme testleri ve performans analizleri.', 6),
- (7, 150, 'ED görev testleri: tespit, parametre, dinleme, yön, konum', 'Sistem Seviyesi Testler (%40): ölçeklendirilmiş senaryoda her ED görevi.', 7),
- (8, 150, 'ET görev testleri (kablolu / Faraday odasında)', 'Her ET görevi: sürekli ve arabakışlı karıştırma, analog telsiz aldatma, GNSS aldatma.', 8),
- (9, 30,  'Kapanış', 'Yarışmaya hazır olduğumuzun özeti.', 9)
-) v(scene_no, duration_s, shows, narration, sort_order)
+ (1, 60,  'Takım logosu, sistemin genel görüntüsü', 'EH sistemini ve amacını tek cümleyle tanıt.', 'ozet', 1),
+ (2, 120, 'Blok şema: ED ve ET zincirleri, alt sistemler', 'Alt sistemler, temel işlevler, frekans kapsaması, boyut/ağırlık, görseller. Detaylı teknik açıklamadan kaçın.', 'ozet', 2),
+ (3, 150, 'DKB/YKB listesi, donanım yakın çekimleri', 'Detaylı tasarım; donanım ve yazılım konfigürasyon birimlerinin nicelik/niteliği.', 'gelistirme', 3),
+ (4, 120, 'Mekanik çizimden prototipe geçiş, güç tasarımı', 'Mekanik ve güç tasarımı; prototipe giden süreç.', 'gelistirme', 4),
+ (5, 120, 'Kullanıcı arayüzü ekran kaydı', 'Sistem işlevleri arayüz üzerinden tanıtılır.', 'gelistirme', 5),
+ (6, 90,  'Geliştirme testleri: ölçüm verileri ve grafikler', 'Geliştirme testleri örneklerle, performans analizleri; veri ve grafiklerle.', 'gelistirme', 6),
+ (7, 150, 'ED görev testleri: tespit, parametre, dinleme, yön, konum', 'Her ED görevi için ölçeklendirilmiş senaryoda test.', 'sistem_test', 7),
+ (8, 150, 'ET görev testleri (kablolu / Faraday odasında)', 'Her ET görevi için ölçeklendirilmiş senaryoda test.', 'sistem_test', 8),
+ (9, 30,  'Kapanış', 'Yarışmaya hazır olduğumuzu test verileriyle özetle.', 'sistem_test', 9)
+) v(scene_no, duration_s, shows, narration, section, sort_order)
 where not exists (select 1 from public.video_scenes);
 
 create table if not exists public.video_checklist (
@@ -306,47 +314,112 @@ create table if not exists public.video_checklist (
   updated_by uuid references public.profiles(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+-- Şartname 6.1.3 kurallarından türetilmiş maddeler (aynı madde varsa tekrar eklenmez)
 insert into public.video_checklist (item, sort_order)
-select * from (values
- ('Senaryo KTR ile tutarlı (aynı sistem, aynı alt sistemler)', 1),
- ('Sistem Özeti bölümü hazır (alt sistemler, işlevler, frekans kapsaması, boyut/ağırlık)', 2),
- ('DKB ve YKB nicelik/nitelikleri anlatıldı', 3),
- ('Mekanik çizimden prototipe süreç gösterildi', 4),
- ('Kullanıcı arayüzü üzerinden işlevler gösterildi', 5),
- ('Geliştirme testleri veri ve grafiklerle desteklendi', 6),
- ('Her ED görevi için ölçeklendirilmiş senaryoda test çekildi', 7),
- ('Her ET görevi için test çekildi (kablolu / Faraday odasında)', 8),
- ('Süre 15 dakikayı geçmiyor', 9),
- ('Çözünürlük en az 720p', 10),
- ('Ses net, altyazı/başlıklar okunaklı', 11),
- ('Videoda üye isimleri/kişisel bilgiler kontrol edildi', 12),
- ('YouTube''a yüklendi, link gizli pencerede açılıyor', 13),
- ('Link KYS üzerinden gönderildi', 14)
+select v.item, v.sort_order from (values
+ ('Süre 15 dakikayı geçmiyor (doğrulandı)', 1),
+ ('Çözünürlük en az 720p (doğrulandı)', 2),
+ ('Dört ana başlık var: Sistem, Donanım, Yazılım, Mekanik', 3),
+ ('Mühendislik hesapları/analizleri gösterildi', 4),
+ ('Tüm EH işlevlerinin hazır olduğu gösterildi', 5),
+ ('Sistem Özeti (%20): alt sistemler, işlevler, frekans kapsaması, boyut/ağırlık, görseller', 6),
+ ('Geliştirme Süreci ve Testleri (%40): DKB/YKB, testler veri ve grafiklerle, arayüz, mekanik ve güç tasarımı', 7),
+ ('Sistem Seviyesi Testler (%40): her görev için ölçeklendirilmiş senaryoda test', 8),
+ ('ET testleri kablolu düzenekte / Faraday odasında çekildi', 9),
+ ('Videodaki sistem KTR ile ve yarışmaya getirilecek sistemle birebir aynı', 10),
+ ('Takımın kendi YouTube kanalına yüklendi', 11),
+ ('Link oturum açmadan (gizli pencerede) erişilebilir', 12),
+ ('Link KYS üzerinden gönderildi', 13),
+ ('Hakem heyeti çevrim içi sunum isterse hazırız', 14)
 ) v(item, sort_order)
-where not exists (select 1 from public.video_checklist);
+where not exists (select 1 from public.video_checklist c where c.item = v.item);
 
+-- Takvim: her satırın bir türü var; kartların teslim tarihi bu türlerden gelir
 create table if not exists public.deadlines (
   id uuid primary key default gen_random_uuid(),
-  key text not null unique,
+  kind text not null default 'diger',
   label text not null,
   date date,
   date_end date,
+  date_text text,
   time_text text,
   note text,
   sort_order int not null default 0,
   updated_by uuid references public.profiles(id) on delete set null,
   updated_at timestamptz not null default now()
 );
--- Kaynak: teknofest.org EH yarışma sayfası takvimi (güncel). Şartname V1.0'daki tarihler farklıdır.
-insert into public.deadlines (key, label, date, date_end, time_text, note, sort_order) values
- ('tyf_due',    'TYF son teslim',            '2026-04-01', null, '17:00 TSİ', 'KYS''de doldurulur', 1),
- ('tyf_result', 'TYF sonuçları',             '2026-04-20', null, null, null, 2),
- ('ktr_due',    'KTR son teslim',            '2026-06-05', null, '17:00 TSİ', 'KYS''ye yüklenir', 3),
- ('ktr_result', 'KTR sonuçları',             '2026-07-13', null, null, null, 4),
- ('video_due',  'Video son teslim',          '2026-08-16', null, null, 'YouTube linki KYS''den', 5),
- ('finalists',  'Finalistlerin açıklanması', '2026-08-26', null, null, null, 6),
- ('competition','Yarışma dönemi',            '2026-09-18', '2026-09-20', null, 'Mezopotamya Uluslararası Fuar ve Kongre Merkezi', 7)
-on conflict (key) do nothing;
+alter table public.deadlines add column if not exists kind text not null default 'diger';
+alter table public.deadlines add column if not exists date_text text;
+do $$ begin
+  -- v2'nin ilk taslağını çalıştırmış kurulumlar: eski "key" sütunu artık zorunlu değil
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='deadlines' and column_name='key') then
+    alter table public.deadlines alter column key drop not null;
+    if not exists (select 1 from public.deadlines where kind <> 'diger') then delete from public.deadlines; end if;
+  end if;
+end $$;
+alter table public.deadlines drop constraint if exists deadlines_kind_check;
+alter table public.deadlines add constraint deadlines_kind_check check (kind in
+  ('basvuru','tyf_due','tyf_result','ktr_due','ktr_result','video_due','finalist','yarisma','teknofest','diger'));
+
+-- Kaynak: EH 2026 Yarışma Şartnamesi, Tablo 2
+insert into public.deadlines (kind, label, date, date_end, date_text, time_text, note, sort_order)
+select * from (values
+ ('basvuru',    'Yarışma Son Başvuru Tarihi',                          date '2026-03-10', null::date, null, null, null, 1),
+ ('tyf_due',    'Teknik Yeterlilik Formu Son Teslim Tarihi',           date '2026-03-24', null, null, '17:00', 'KYS üzerinde doldurulur', 2),
+ ('tyf_result', 'Teknik Yeterlilik Formu Sonuçlarının Açıklanması',    date '2026-04-10', null, null, null, 'TYF''den başarılı olan takımlar KTR''ye geçer', 3),
+ ('ktr_due',    'Kritik Tasarım Raporu Son Teslim Tarihi',             date '2026-04-30', null, null, '17:00', 'KYS''ye yüklenir', 4),
+ ('ktr_result', 'Kritik Tasarım Raporu Sonuçlarının Açıklanması',      date '2026-07-13', null, null, null, 'KTR sonuçlarına göre başarılı olanlar sonraki aşamaya geçer', 5),
+ ('video_due',  'Sistem Tanımlama Videosunun Son Teslim Tarihi',       date '2026-07-29', null, null, '17:00 TSİ', 'YouTube linki KYS''den gönderilir', 6),
+ ('finalist',   'Finale Kalan (Finalist) Takımların Açıklanması',      date '2026-08-07', null, null, null, null, 7),
+ ('yarisma',    'Yarışma Tarihi ve Yeri',                              date '2026-08-01', date '2026-09-30', 'Ağustos–Eylül 2026', null, 'Kesin tarih ve yer şartnamede yok', 8),
+ ('teknofest',  'TEKNOFEST',                                           date '2026-09-30', date '2026-10-04', null, null, null, 9)
+) v(kind, label, date, date_end, date_text, time_text, note, sort_order)
+where not exists (select 1 from public.deadlines);
+
+-- "Tarihleri yeni yıla kaydır": önce tüm takvimin kopyası saklanır, geri alınabilir
+create table if not exists public.deadline_shift_backups (
+  id uuid primary key default gen_random_uuid(),
+  years int not null,
+  data jsonb not null,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.shift_deadlines(p_years int)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not public.is_member() then raise exception 'Yetkisiz'; end if;
+  if p_years is null or p_years = 0 or abs(p_years) > 10 then raise exception 'Yıl farkı 1–10 arasında olmalı'; end if;
+  insert into public.deadline_shift_backups (years, data, created_by)
+  values (p_years, coalesce((select jsonb_agg(to_jsonb(d)) from public.deadlines d), '[]'::jsonb), auth.uid())
+  returning id into v_id;
+  update public.deadlines set
+    date = (date + make_interval(years => p_years))::date,
+    date_end = (date_end + make_interval(years => p_years))::date,
+    date_text = case when date_text is null then null
+                else regexp_replace(date_text, '(19|20)[0-9]{2}', extract(year from (coalesce(date, date_end) + make_interval(years => p_years)))::int::text, 'g') end;
+  return v_id;
+end $$;
+
+create or replace function public.undo_deadline_shift(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_data jsonb;
+begin
+  if not public.is_member() then raise exception 'Yetkisiz'; end if;
+  select data into v_data from public.deadline_shift_backups where id = p_id;
+  if v_data is null then raise exception 'Yedek bulunamadı'; end if;
+  delete from public.deadlines;
+  insert into public.deadlines (id, kind, label, date, date_end, date_text, time_text, note, sort_order, updated_by, updated_at)
+  select id, kind, label, date, date_end, date_text, time_text, note, sort_order, updated_by, updated_at
+  from jsonb_populate_recordset(null::public.deadlines, v_data);
+  delete from public.deadline_shift_backups where id = p_id;
+end $$;
+revoke execute on function public.shift_deadlines(int) from anon, public;
+revoke execute on function public.undo_deadline_shift(uuid) from anon, public;
+grant execute on function public.shift_deadlines(int) to authenticated;
+grant execute on function public.undo_deadline_shift(uuid) to authenticated;
+
 
 -- ---------------------------------------------------------------------
 -- 4) Sistem Özeti içeriği (tek satır, jsonb). Seed: 003_system_content_seed.sql
@@ -499,6 +572,9 @@ alter table public.video_checklist enable row level security;
 alter table public.deadlines enable row level security;
 alter table public.system_content enable row level security;
 alter table public.equipment_specs enable row level security;
+alter table public.deadline_shift_backups enable row level security;
+drop policy if exists deadline_shift_backups_select on public.deadline_shift_backups;
+create policy deadline_shift_backups_select on public.deadline_shift_backups for select to authenticated using (public.is_member());
 
 do $$
 declare t text;
