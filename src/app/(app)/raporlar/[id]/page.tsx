@@ -9,7 +9,7 @@ import { useApp } from "@/components/AppShell";
 import { Badge, Button, ErrorText, Field, Input, Modal, Select, Spinner } from "@/components/ui";
 import { RichEditor } from "@/components/report/RichEditor";
 import { hydrateImages } from "@/components/report/images";
-import { estimatePages, leafSections } from "@/lib/pages";
+import { estimatePages, sectionProgress } from "@/lib/pages";
 import { SectionGuidance, PointsBadge } from "@/components/report/Guidance";
 import { SECTION_STATUSES, STATUS_COLORS } from "@/lib/constants";
 import type { Equipment, Report, ReportSection } from "@/lib/types";
@@ -259,8 +259,7 @@ export default function ReportEditor() {
 
   const totalPages = sections.reduce((n, s) => n + Number(s.estimated_pages || 0), 0);
   const over = totalPages > report.page_limit;
-  const leaves = leafSections(sections);
-  const done = leaves.filter((s) => s.status === "Tamamlandı").length;
+  const prog = sectionProgress(sections, report.code);
   const totalPoints = sections.reduce((n, s) => n + (s.points ?? 0), 0);
 
   return (
@@ -270,7 +269,7 @@ export default function ReportEditor() {
         <div>
           <h1 className="text-xl font-semibold">{report.code} · {report.title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-            <span>{done}/{leaves.length} bölüm tamam</span>
+            <span data-testid="section-progress">{prog.done}/{prog.total} bölüm tamam</span>
             {totalPoints > 0 && <span title="Rapor Düzeni için ayrıca 5 puan">{totalPoints} puan + 5 puan Rapor Düzeni</span>}
             <span className={clsx(over && "font-semibold text-red-600")}>Tahmini {totalPages.toFixed(1)} / {report.page_limit} sayfa</span>
             {report.due_date && <span>Teslim: {new Date(report.due_date).toLocaleDateString("tr-TR")}</span>}
@@ -286,6 +285,11 @@ export default function ReportEditor() {
       <div className="mb-4 h-2 rounded-full bg-slate-200">
         <div className={clsx("h-2 rounded-full", over ? "bg-red-500" : totalPages / report.page_limit > 0.85 ? "bg-amber-500" : "bg-blue-600")} style={{ width: `${Math.min(100, (totalPages / report.page_limit) * 100)}%` }} />
       </div>
+      {prog.orphans.length > 0 && (
+        <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="orphan-sections">
+          Şablon dışı / tekrarlanan bölüm kaydı (bölüm sayısına katılmıyor, silinmedi): {prog.orphans.map((s) => `${s.number} ${s.title}`).join(", ")}
+        </p>
+      )}
       {pdfInfo && <p className={clsx("mb-3 rounded-md px-3 py-2 text-sm", pdfInfo.includes("AŞILDI") || pdfInfo.includes("oluşturulamadı") ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800")}>{pdfInfo}</p>}
       <ErrorText>{error}</ErrorText>
 

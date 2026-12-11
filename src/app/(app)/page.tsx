@@ -1,4 +1,5 @@
 "use client";
+import { sectionProgress } from "@/lib/pages";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
@@ -10,7 +11,7 @@ import { Badge, Card, PageHeader } from "@/components/ui";
 import { EQUIPMENT_STATUSES, STATUS_COLORS } from "@/lib/constants";
 import type { Report, Task } from "@/lib/types";
 
-type Sec = { report_id: string; status: string; estimated_pages: number };
+type Sec = { id: string; report_id: string; number: string; status: string; estimated_pages: number; sort_order: number };
 type Eq = { status: string; risk_level: string };
 
 export default function Dashboard() {
@@ -26,7 +27,7 @@ export default function Dashboard() {
       const [a, b, c, d] = await Promise.all([
         sb.from("equipment").select("status,risk_level"),
         sb.from("reports").select("*").order("created_at"),
-        sb.from("report_sections").select("report_id,status,estimated_pages"),
+        sb.from("report_sections").select("id,report_id,number,status,estimated_pages,sort_order"),
         sb.from("tasks").select("*").neq("status", "Tamamlandı").order("due_date", { ascending: true, nullsFirst: false }),
       ]);
       setEq((a.data as Eq[]) ?? []);
@@ -89,8 +90,7 @@ export default function Dashboard() {
           <div className="space-y-5">
             {reports.map((r) => {
               const rs = secs.filter((s) => s.report_id === r.id);
-              const done = rs.filter((s) => s.status === "Tamamlandı").length;
-              const pct = rs.length ? Math.round((done / rs.length) * 100) : 0;
+              const { done, total, pct } = sectionProgress(rs, r.code);
               const pages = rs.reduce((n, s) => n + Number(s.estimated_pages || 0), 0);
               const pagePct = Math.min(100, (pages / r.page_limit) * 100);
               const over = pages > r.page_limit;
@@ -98,7 +98,7 @@ export default function Dashboard() {
                 <Link key={r.id} href={`/raporlar/${r.id}`} className="block">
                   <div className="text-sm font-medium">{r.code} · {r.title}</div>
                   <div className="mt-2 flex justify-between text-xs text-slate-500">
-                    <span>Bölümler tamamlandı</span><span>{done}/{rs.length} · %{pct}</span>
+                    <span>Bölümler tamamlandı</span><span data-testid="section-progress">{done}/{total} · %{pct}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-teal-600" style={{ width: `${pct}%` }} /></div>
                   <div className="mt-2 flex justify-between text-xs text-slate-500">

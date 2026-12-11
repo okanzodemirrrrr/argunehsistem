@@ -7,7 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/AppShell";
 import { Button, Card, ErrorText, Input, PageHeader, Spinner, Textarea } from "@/components/ui";
 import { withDefaults, type Block, type SystemContent } from "@/lib/system-content";
-import type { Equipment, Report, ReportSection } from "@/lib/types";
+import type { Equipment } from "@/lib/types";
 
 const CHAIN_STYLE = {
   ED: { box: "border-teal-400 bg-teal-50 text-teal-900", active: "ring-4 ring-teal-300", arrow: "text-teal-500", label: "text-teal-700" },
@@ -22,28 +22,19 @@ export default function SystemSummary() {
   const [meta, setMeta] = useState<{ updated_by: string | null; updated_at: string } | null>(null);
   const [draft, setDraft] = useState<SystemContent | null>(null);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
-  const [ktrSecs, setKtrSecs] = useState<Pick<ReportSection, "id" | "number">[]>([]);
-  const [ktrId, setKtrId] = useState<string | null>(null);
   const [selBlock, setSelBlock] = useState<string>("ed-anten");
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const [c, e, r] = await Promise.all([
+      const [c, e] = await Promise.all([
         sb.from("system_content").select("*").eq("key", "main").maybeSingle(),
         sb.from("equipment").select("*"),
-        sb.from("reports").select("id,code").eq("code", "KTR").maybeSingle(),
       ]);
       setContent(withDefaults(c.data?.data));
       setMeta(c.data ? { updated_by: c.data.updated_by, updated_at: c.data.updated_at } : null);
       setEquipment((e.data as Equipment[]) ?? []);
-      const rep = r.data as Pick<Report, "id"> | null;
-      if (rep) {
-        setKtrId(rep.id);
-        const s = await sb.from("report_sections").select("id,number").eq("report_id", rep.id);
-        setKtrSecs(s.data ?? []);
-      }
     })();
   }, [sb]);
 
@@ -65,10 +56,6 @@ export default function SystemSummary() {
   const set = (patch: Partial<SystemContent>) => setDraft({ ...(draft ?? content), ...patch });
 
   const block = c.blocks.find((b) => b.id === selBlock) ?? c.blocks[0];
-  const ktrLink = (num: string) => {
-    const s = ktrSecs.find((x) => x.number === num);
-    return ktrId ? `/raporlar/${ktrId}${s ? `#${s.id}` : ""}` : "/raporlar";
-  };
 
   return (
     <div>
@@ -157,7 +144,6 @@ export default function SystemSummary() {
                   <div><dt className="text-xs font-medium text-slate-500">Alt sistem</dt><dd className="text-slate-700">{t.subsystem}</dd></div>
                 </dl>
               )}
-              <Link href={ktrLink(t.ktr)} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline">KTR {t.ktr} bölümüne git <ArrowRight size={12} /></Link>
             </Card>
           );
         })}

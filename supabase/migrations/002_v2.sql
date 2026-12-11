@@ -286,7 +286,17 @@ create table if not exists public.video_scenes (
   updated_at timestamptz not null default now()
 );
 -- Her sahne şartnamedeki puanlama bölümlerinden birine bağlı (6.1.3)
-alter table public.video_scenes add column if not exists section text not null default 'ozet';
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='video_scenes' and column_name='section') then
+    alter table public.video_scenes add column section text not null default 'ozet';
+    -- v2'nin ilk taslağından gelen hazır sahneler: bölümlerini ata (sadece başlangıç sahneleri, metne göre)
+    update public.video_scenes set section = 'gelistirme' where shows in (
+      'DKB/YKB listesi, donanım yakın çekimleri', 'Mekanik çizimden prototipe geçiş, güç tasarımı',
+      'Kullanıcı arayüzü ekran kaydı', 'Geliştirme testleri: ölçüm verileri ve grafikler');
+    update public.video_scenes set section = 'sistem_test' where shows in (
+      'ED görev testleri: tespit, parametre, dinleme, yön, konum', 'ET görev testleri (kablolu / Faraday odasında)', 'Kapanış');
+  end if;
+end $$;
 alter table public.video_scenes drop constraint if exists video_scenes_section_check;
 alter table public.video_scenes add constraint video_scenes_section_check check (section in ('ozet','gelistirme','sistem_test'));
 insert into public.video_scenes (scene_no, duration_s, shows, narration, section, sort_order)
@@ -311,6 +321,15 @@ create table if not exists public.video_checklist (
   updated_by uuid references public.profiles(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+-- v2'nin ilk taslağındaki hazır maddeler: hiç işaretlenmemiş ve düzenlenmemişse yeni listeyle değiştirilir
+delete from public.video_checklist where done = false and updated_by is null and item in (
+ 'Senaryo KTR ile tutarlı (aynı sistem, aynı alt sistemler)',
+ 'Sistem Özeti bölümü hazır (alt sistemler, işlevler, frekans kapsaması, boyut/ağırlık)',
+ 'DKB ve YKB nicelik/nitelikleri anlatıldı', 'Mekanik çizimden prototipe süreç gösterildi',
+ 'Kullanıcı arayüzü üzerinden işlevler gösterildi', 'Geliştirme testleri veri ve grafiklerle desteklendi',
+ 'Her ED görevi için ölçeklendirilmiş senaryoda test çekildi', 'Her ET görevi için test çekildi (kablolu / Faraday odasında)',
+ 'Süre 15 dakikayı geçmiyor', 'Çözünürlük en az 720p', 'Ses net, altyazı/başlıklar okunaklı',
+ 'Videoda üye isimleri/kişisel bilgiler kontrol edildi', 'YouTube''a yüklendi, link gizli pencerede açılıyor');
 -- Şartname 6.1.3 kurallarından türetilmiş maddeler (aynı madde varsa tekrar eklenmez)
 insert into public.video_checklist (item, sort_order)
 select v.item, v.sort_order from (values

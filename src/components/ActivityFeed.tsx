@@ -12,10 +12,10 @@ import { Empty, Spinner } from "./ui";
 
 const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen, tyf: ClipboardList };
 
+/** Sadece ilgili öğenin kendi sayfasına giden bağlantılar. Rapor bölümü satırları bilerek bağlantısız. */
 function hrefOf(a: Activity) {
   if (!a.entity_id || a.action === "sildi") return null;
   if (a.entity_type === "equipment") return `/ekipmanlar/${a.entity_id}`;
-  if (a.entity_type === "report_section") return `/api/go/section/${a.entity_id}`;
   if (a.entity_type === "report") return `/raporlar/${a.entity_id}`;
   if (a.entity_type === "task") return `/gorevler`;
   if (a.entity_type === "tyf") return `/raporlar/tyf`;
@@ -64,7 +64,7 @@ export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limi
         const uniq = Array.from(new Set(changed));
         const title = <span className="font-medium text-slate-900">{a.entity_title || "(adsız)"}</span>;
         return (
-          <li key={a.id} className="flex gap-3 py-2.5">
+          <li key={a.id} className="flex gap-3 py-2.5" data-testid="activity-row" data-type={a.entity_type}>
             <div className="mt-0.5 rounded-md bg-slate-100 p-1.5 text-slate-600"><Icon size={15} /></div>
             <div className="min-w-0 flex-1 text-sm">
               <div className="text-slate-700">

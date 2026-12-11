@@ -8,10 +8,10 @@ import { useApp } from "@/components/AppShell";
 import { Button, Card, ErrorText, Field, Input, Modal, PageHeader, Spinner } from "@/components/ui";
 import { DeadlinesPanel, useDeadlines } from "@/components/report/Deadlines";
 import { DOC_KIND, daysLabel, daysLeft, deadlineText, fmtDate, orderDocs, type DocKey } from "@/lib/dates";
-import { leafSections } from "@/lib/pages";
+import { sectionProgress } from "@/lib/pages";
 import type { Deadline, Report } from "@/lib/types";
 
-type Sec = { report_id: string; number: string; status: string; estimated_pages: number; updated_by: string | null; updated_at: string };
+type Sec = { id: string; report_id: string; number: string; status: string; sort_order: number; estimated_pages: number; updated_by: string | null; updated_at: string };
 type Row = { updated_by: string | null; updated_at: string };
 
 function latest(rows: Row[]) {
@@ -33,7 +33,7 @@ export default function Reports() {
   const load = async () => {
     const [a, b, c, d, e, f] = await Promise.all([
       sb.from("reports").select("*").order("created_at"),
-      sb.from("report_sections").select("report_id,number,status,estimated_pages,updated_by,updated_at"),
+      sb.from("report_sections").select("id,report_id,number,status,sort_order,estimated_pages,updated_by,updated_at"),
       sb.from("tyf_answers").select("answer,updated_by,updated_at"),
       sb.from("video_checklist").select("done,updated_by,updated_at"),
       sb.from("video_scenes").select("updated_by,updated_at"),
@@ -64,8 +64,7 @@ export default function Reports() {
 
   const dueOf = (k: DocKey) => deadlines.filter((d) => d.kind === DOC_KIND[k] && d.date).sort((a, b) => (a.date! < b.date! ? -1 : 1))[0];
   const ktr = reports.find((r) => r.code === "KTR");
-  const ktrSecs = ktr ? leafSections(secs.filter((s) => s.report_id === ktr.id)) : [];
-  const ktrDone = ktrSecs.filter((s) => s.status === "Tamamlandı").length;
+  const ktrProg = sectionProgress(ktr ? secs.filter((s) => s.report_id === ktr.id) : [], "KTR");
   const ktrPages = ktr ? secs.filter((s) => s.report_id === ktr.id).reduce((n, s) => n + Number(s.estimated_pages || 0), 0) : 0;
   const tyfAnswered = tyf.filter((t) => t.answer.trim()).length;
   const videoDone = video.filter((v) => v.done).length;
@@ -81,8 +80,8 @@ export default function Reports() {
       href: ktr ? `/raporlar/${ktr.id}` : "#", icon: FileText, code: "KTR", title: "Kritik Tasarım Raporu",
       desc: "Editör + PDF. Resmî şablon: 7 bölüm, 100 puan + 5 puan rapor düzeni.",
       info: "KTR puanı yarışma puanının %15'i, video %15'i, görevler %70'i (rapor + video toplam %30).",
-      pct: ktrSecs.length ? ktrDone / ktrSecs.length : 0,
-      detail: <>{ktrDone}/{ktrSecs.length} alt bölüm tamam · <span className={clsx(ktr && ktrPages > ktr.page_limit && "font-semibold text-red-600")}>~{ktrPages.toFixed(1)}/{ktr?.page_limit ?? 25} sayfa</span></>,
+      pct: ktrProg.pct / 100,
+      detail: <><span data-testid="section-progress">{ktrProg.done}/{ktrProg.total} bölüm tamam</span> · <span className={clsx(ktr && ktrPages > ktr.page_limit && "font-semibold text-red-600")}>~{ktrPages.toFixed(1)}/{ktr?.page_limit ?? 25} sayfa</span></>,
       last: latest(ktr ? secs.filter((s) => s.report_id === ktr.id) : []),
     },
     Video: {
@@ -127,12 +126,12 @@ export default function Reports() {
             <h2 className="mb-2 text-sm font-semibold text-slate-700">Ek raporlar</h2>
             <div className="space-y-2">
               {others.map((r) => {
-                const rs = leafSections(secs.filter((s) => s.report_id === r.id));
+                const prog = sectionProgress(secs.filter((s) => s.report_id === r.id), r.code);
                 return (
                   <Link key={r.id} href={`/raporlar/${r.id}`}>
                     <Card className="p-3 hover:border-teal-400">
                       <div className="flex justify-between text-sm"><span className="font-medium">{r.code} · {r.title}</span>{r.due_date && <span className="text-xs text-slate-500">{fmtDate(r.due_date)}</span>}</div>
-                      <div className="text-xs text-slate-500">{rs.filter((s) => s.status === "Tamamlandı").length}/{rs.length} bölüm tamam</div>
+                      <div className="text-xs text-slate-500">{prog.done}/{prog.total} bölüm tamam</div>
                     </Card>
                   </Link>
                 );
