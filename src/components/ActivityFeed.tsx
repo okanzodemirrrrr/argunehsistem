@@ -3,16 +3,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
-import { Cpu, FileText, ListChecks, BookOpen, ClipboardList } from "lucide-react";
+import { Cpu, FileText, ListChecks, BookOpen, ClipboardList, NotebookPen } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Activity } from "@/lib/types";
 import { ENTITY_LABELS, FIELD_LABELS } from "@/lib/constants";
 import { useApp } from "./AppShell";
 import { Empty, Spinner } from "./ui";
 
-const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen, tyf: ClipboardList };
+const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen, tyf: ClipboardList, report_draft: NotebookPen };
 
-/** Sadece ilgili öğenin kendi sayfasına giden bağlantılar. Rapor bölümü satırları bilerek bağlantısız. */
+/** Sadece ilgili öğenin kendi sayfasına giden bağlantılar. Rapor bölümü ve taslak satırları bilerek bağlantısız. */
 function hrefOf(a: Activity) {
   if (!a.entity_id || a.action === "sildi") return null;
   if (a.entity_type === "equipment") return `/ekipmanlar/${a.entity_id}`;
@@ -20,6 +20,18 @@ function hrefOf(a: Activity) {
   if (a.entity_type === "task") return `/gorevler`;
   if (a.entity_type === "tyf") return `/raporlar/tyf`;
   return null;
+}
+
+/** Taslak satırları: sade cümle, bağlantı yok (akıştan yönlendirme yapılmaz) */
+function draftSentence(a: Activity, nameOf: (id: string | null | undefined) => string, title: React.ReactNode) {
+  const who = <span className="font-medium">{a.actor_id ? nameOf(a.actor_id) : "Sistem"}</span>;
+  const owner = a.details?.owner_id ? nameOf(a.details.owner_id) : "silinmiş bir üye";
+  switch (a.details?.kind) {
+    case "create": return <>{who} yeni taslak oluşturdu: {title}</>;
+    case "admin_edit": return <>Admin {who}, {owner} adlı üyenin taslağını düzenledi: {title}</>;
+    case "comment": return <>{who} taslağa yorum yazdı: {title}</>;
+    default: return <>{who} taslağı güncelledi: {title}</>;
+  }
 }
 
 export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limit?: number }) {
@@ -67,12 +79,14 @@ export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limi
           <li key={a.id} className="flex gap-3 py-2.5" data-testid="activity-row" data-type={a.entity_type}>
             <div className="mt-0.5 rounded-md bg-surface-2 p-1.5 text-ink-muted"><Icon size={15} /></div>
             <div className="min-w-0 flex-1 text-sm">
-              <div className="text-ink">
+              {a.entity_type === "report_draft" ? (
+                <div className="text-ink" data-kind={a.details?.kind}>{draftSentence(a, nameOf, title)}</div>
+              ) : <div className="text-ink">
                 <span className="font-medium">{a.actor_id ? nameOf(a.actor_id) : "Sistem"}</span>{" "}
                 {ENTITY_LABELS[a.entity_type] ?? a.entity_type}{" "}
                 {href ? <Link href={href} className="hover:underline">{title}</Link> : title}{" "}
                 {a.action}
-              </div>
+              </div>}
               {uniq.length > 0 && a.action === "güncelledi" && (
                 <div className="truncate text-xs text-ink-muted">Değişen: {uniq.slice(0, 6).join(", ")}{uniq.length > 6 ? "…" : ""}</div>
               )}

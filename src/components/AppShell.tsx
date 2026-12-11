@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X, Radio, Scale } from "lucide-react";
+import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X, Radio, Scale, NotebookPen } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { Spinner } from "./ui";
@@ -29,6 +29,7 @@ const NAV = [
   { href: "/ekipmanlar", label: "Ekipmanlar", icon: Cpu },
   { href: "/swap", label: "SwaP", icon: Scale },
   { href: "/raporlar", label: "Raporlar", icon: FileText },
+  { href: "/rapor-taslaklari", label: "Rapor Taslakları", icon: NotebookPen },
   { href: "/gorevler", label: "Görevler", icon: ListChecks },
   { href: "/uyeler", label: "Üyeler", icon: Users },
   { href: "/profil", label: "Profilim", icon: UserCircle },

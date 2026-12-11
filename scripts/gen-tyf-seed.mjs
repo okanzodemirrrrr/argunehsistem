@@ -73,12 +73,13 @@ end ${TAG}${TAG};
 writeFileSync("supabase/migrations/005_tyf_template.sql", sql);
 
 const run = [
-  "-- ARGUN EH v2 — TEK DOSYA: 002_v2.sql + 003_system_content_seed.sql + 005_tyf_template.sql (otomatik birleştirildi)",
+  "-- ARGUN EH v2 — TEK DOSYA: 002_v2.sql + 003_system_content_seed.sql + 005_tyf_template.sql + 006_report_drafts.sql (otomatik birleştirildi)",
   "-- Supabase > SQL Editor > New query > hepsini yapıştır > Run. Tekrar çalıştırılabilir.",
   "",
   readFileSync("supabase/migrations/002_v2.sql", "utf8"),
   readFileSync("supabase/migrations/003_system_content_seed.sql", "utf8"),
   sql,
+  readFileSync("supabase/migrations/006_report_drafts.sql", "utf8"),
 ].join("\n");
 writeFileSync("supabase/RUN_v2_hepsi.sql", run);
 console.log("yazıldı:", tpl.questions.length, "soru");

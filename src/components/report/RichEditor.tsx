@@ -36,20 +36,20 @@ function Btn({ on, active, title, children, disabled }: { on: () => void; active
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={on}
-      className={clsx("rounded p-1.5 text-ink hover:bg-line disabled:opacity-30", active && "bg-line text-accent")}
+      className={clsx("flex shrink-0 items-center justify-center rounded p-1.5 text-ink hover:bg-line disabled:opacity-30 max-sm:min-h-11 max-sm:min-w-11", active && "bg-line text-accent")}
     >
       {children}
     </button>
   );
 }
 
-const Sep = () => <span className="mx-1 h-5 w-px bg-line-strong" />;
+const Sep = () => <span className="mx-1 h-5 w-px shrink-0 bg-line-strong" />;
 
 function Toolbar({ editor, onImage }: { editor: Editor; onImage: () => void }) {
   const c = () => editor.chain().focus();
   const inTable = editor.isActive("table");
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-line bg-surface-2 px-2 py-1">
+    <div className="sticky top-0 z-10 flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b border-line bg-surface-2 px-2 py-1" role="toolbar" aria-label="Biçimlendirme">
       <Btn title="Geri al" on={() => c().undo().run()} disabled={!editor.can().undo()}><Undo2 size={16} /></Btn>
       <Btn title="Yinele" on={() => c().redo().run()} disabled={!editor.can().redo()}><Redo2 size={16} /></Btn>
       <Sep />
@@ -99,11 +99,15 @@ export function RichEditor({
   onChange,
   imageFolder,
   editable = true,
+  placeholder = "Bu bölümü yazmaya başlayın…",
+  label = "Bölüm içeriği",
 }: {
   content: string;
   onChange: (html: string) => void;
   imageFolder: string;
   editable?: boolean;
+  placeholder?: string;
+  label?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const onChangeRef = useRef(onChange);
@@ -121,11 +125,11 @@ export function RichEditor({
       TableRow,
       TableHeader,
       TableCell,
-      Placeholder.configure({ placeholder: "Bu bölümü yazmaya başlayın…" }),
+      Placeholder.configure({ placeholder }),
     ],
     content,
     editorProps: {
-      attributes: { class: "prose-argun px-6 py-5", "aria-label": "Bölüm içeriği", role: "textbox", "aria-multiline": "true" },
+      attributes: { class: "prose-argun px-6 py-5", "aria-label": label, role: "textbox", "aria-multiline": "true" },
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
         if (files.length) {
