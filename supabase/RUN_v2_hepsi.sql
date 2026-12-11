@@ -417,7 +417,8 @@ begin
     date = (date + make_interval(years => p_years))::date,
     date_end = (date_end + make_interval(years => p_years))::date,
     date_text = case when date_text is null then null
-                else regexp_replace(date_text, '(19|20)[0-9]{2}', extract(year from (coalesce(date, date_end) + make_interval(years => p_years)))::int::text, 'g') end;
+                else regexp_replace(date_text, '(19|20)[0-9]{2}', extract(year from (coalesce(date, date_end) + make_interval(years => p_years)))::int::text, 'g') end
+  where id is not null; -- Supabase pg_safeupdate WHERE'siz UPDATE'i reddeder
   return v_id;
 end $$;
 
@@ -428,7 +429,7 @@ begin
   if not public.is_member() then raise exception 'Yetkisiz'; end if;
   select data into v_data from public.deadline_shift_backups where id = p_id;
   if v_data is null then raise exception 'Yedek bulunamadı'; end if;
-  delete from public.deadlines;
+  delete from public.deadlines where id is not null; -- pg_safeupdate
   insert into public.deadlines (id, kind, label, date, date_end, date_text, time_text, note, sort_order, updated_by, updated_at)
   select id, kind, label, date, date_end, date_text, time_text, note, sort_order, updated_by, updated_at
   from jsonb_populate_recordset(null::public.deadlines, v_data);
