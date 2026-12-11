@@ -28,7 +28,7 @@ const PAGES = [
   ["panel", "/"], ["sistem-ozeti", "/sistem-ozeti"], ["ekipmanlar", "/ekipmanlar"], ["ekipman-yeni", "/ekipmanlar/yeni"],
   ...(anyEq ? [["ekipman-detay", `/ekipmanlar/${anyEq.id}`]] : []),
   ["swap", "/swap"], ["raporlar", "/raporlar"], ...(ktr ? [["ktr-editor", `/raporlar/${ktr.id}`]] : []),
-  ["tyf", "/raporlar/tyf"], ["video", "/raporlar/video"], ["rapor-taslaklari", "/rapor-taslaklari"], ["gorevler", "/gorevler"], ["uyeler", "/uyeler"], ["profil", "/profil"],
+  ["tyf", "/raporlar/tyf"], ["video", "/raporlar/video"], ["rapor-taslaklari", "/rapor-taslaklari"], ["belgelerim", "/belgelerim"], ["gorevler", "/gorevler"], ["uyeler", "/uyeler"], ["profil", "/profil"],
 ];
 
 const browser = await chromium.launch();

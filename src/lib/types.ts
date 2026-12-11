@@ -105,7 +105,7 @@ export type Activity = {
   entity_type: string;
   entity_id: string | null;
   entity_title: string | null;
-  details: { changed?: string[]; status?: string | null; kind?: string; owner_id?: string | null; diff?: { key: string; old: string | null; new: string | null }[] };
+  details: { changed?: string[]; status?: string | null; kind?: string; owner_id?: string | null; count?: number; diff?: { key: string; old: string | null; new: string | null }[] };
   created_at: string;
 };
 

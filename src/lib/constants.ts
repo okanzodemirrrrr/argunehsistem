@@ -49,4 +49,5 @@ export const ENTITY_LABELS: Record<string, string> = {
   report: "rapor",
   tyf: "TYF",
   report_draft: "taslak",
+  member_document: "belge",
 };

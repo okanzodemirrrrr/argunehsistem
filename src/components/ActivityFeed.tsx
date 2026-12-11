@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
-import { Cpu, FileText, ListChecks, BookOpen, ClipboardList, NotebookPen } from "lucide-react";
+import { Cpu, FileText, ListChecks, BookOpen, ClipboardList, NotebookPen, FolderOpen } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Activity } from "@/lib/types";
 import { ENTITY_LABELS, FIELD_LABELS } from "@/lib/constants";
 import { useApp } from "./AppShell";
 import { Empty, Spinner } from "./ui";
 
-const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen, tyf: ClipboardList, report_draft: NotebookPen };
+const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen, tyf: ClipboardList, report_draft: NotebookPen, member_document: FolderOpen };
 
 /** Sadece ilgili öğenin kendi sayfasına giden bağlantılar. Rapor bölümü ve taslak satırları bilerek bağlantısız. */
 function hrefOf(a: Activity) {
@@ -81,6 +81,11 @@ export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limi
             <div className="min-w-0 flex-1 text-sm">
               {a.entity_type === "report_draft" ? (
                 <div className="text-ink" data-kind={a.details?.kind}>{draftSentence(a, nameOf, title)}</div>
+              ) : a.entity_type === "member_document" ? (
+                <div className="text-ink">
+                  <span className="font-medium">{a.actor_id ? nameOf(a.actor_id) : "Sistem"}</span>{" "}
+                  {(a.details?.count ?? 1) > 1 ? `${a.details.count} belge yükledi` : <>bir belge yükledi: {title}</>}
+                </div>
               ) : <div className="text-ink">
                 <span className="font-medium">{a.actor_id ? nameOf(a.actor_id) : "Sistem"}</span>{" "}
                 {ENTITY_LABELS[a.entity_type] ?? a.entity_type}{" "}
