@@ -16,7 +16,7 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 2. `.env.example` dosyasını `.env.local` olarak kopyalayıp üç değeri doldurun (Supabase → Project Settings → API).
 3. Supabase **SQL Editor**'de sırasıyla çalıştırın (hepsi tekrar çalıştırılabilir):
    1. `supabase/schema.sql`
-   2. `supabase/RUN_v2_hepsi.sql` (= `migrations/002_v2.sql` + `migrations/003_system_content_seed.sql`)
+   2. `supabase/RUN_v2_hepsi.sql` (= `migrations/002_v2.sql` + `migrations/003_system_content_seed.sql` + `migrations/005_tyf_template.sql`)
 
    `schema.sql`'i migration'lardan sonra tekrar çalıştırırsanız ardından `RUN_v2_hepsi.sql`'i de yeniden çalıştırın (tetikleyicilerin yeni hali onda).
    `migrations/004_deprecated_drop_equipment_columns.sql` eski sabit teknik sütunları siler; **çalıştırmayın**, uygulama artık o sütunları kullanmıyor, ileride temizlik için duruyor.
@@ -39,7 +39,7 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 | `/swap` | ED ve ET için ayrı toplam ağırlık ve güç çekimi (× adet), eksik veri listesi, boyut listesi |
 | `/raporlar` | KTR / TYF / Video kartları (durum, %, son düzenleyen, teslim) ve düzenlenebilir takvim (kalan gün sayacı) |
 | `/raporlar/[id]` | KTR editörü: resmî şablon bölümleri, puan rozetleri, "Ne isteniyor?" kutuları, otomatik kayıt, sürüm geçmişi, sayfa tahmini, PDF |
-| `/raporlar/tyf` (`/tyf`) | 23 soruluk TYF hazırlık alanı: karakter sayacı/sınırı, Kopyala, "Ekipmanlardan öner" |
+| `/raporlar/tyf` (`/tyf`) | EH 2026 resmî TYF şablonunun 23 sorusu: seçenek/onay kutusu/metin/sayı/görsel alanları, karakter sayacı, Kopyala, Boş/Taslak/Hazır durumu, "Ekipmanlardan öner", admin için "Şablonu düzenle" |
 | `/raporlar/video` | Sistem Tanımlama Videosu: amaç, teslim bilgileri, sahne tablosu (toplam süre / 15 dk), çekim kontrol listesi |
 | `/gorevler` | Durum sütunları, ekipman ve rapor bölümüne bağlama, son tarih |
 | `/uyeler` | Üye listesi; ekleme, silme ve rol değiştirme sadece admin |
@@ -80,7 +80,12 @@ Proje tarifi Ekipmanlar bölümünün ortasında ("KTR bölüm 3.1") kesilmiş o
 - **Kart sırası:** TYF, KTR ve Video kartları teslim tarihine göre otomatik sıralanır; tarih eşit veya boşsa TYF → KTR → Video. "Geçti" rozeti ve "YYYY takvimi" etiketi teslim tarihinin yılından gelir.
 - **Yeni yıla kaydırma:** `shift_deadlines(yıl)` tüm tarihleri (ve serbest metindeki yılı) ileri alır; önce takvimin tam kopyası `deadline_shift_backups` tablosuna yazılır. "Kaydırmayı geri al" en son kaydırmayı geri yükler; kaydırmadan sonra yapılan takvim düzenlemeleri de geri alınır (onay penceresinde yazıyor). Yıl farkı 1–10.
 - **Video:** Kurallar ve puanlama bölümleri şartname 6.1.3'ten. Her sahne bir bölüme (Sistem Özeti %20 / Geliştirme Süreci ve Testleri %40 / Sistem Seviyesi Testler %40) bağlıdır; süre dağılımı yalnızca öneri olarak, ±10 puandan fazla sapınca sarıyla gösterilir. KYS gönderim durumu "Gönderilmedi / Gönderildi" + tarih.
-- **TYF:** Projede daha önce bir `/tyf` sayfası yoktu; sıfırdan yazıldı. Şartnamede TYF soruları ve karakter sınırları yazmıyor, bu yüzden soru uydurulmadı: 23 boş soru yuvası var, soru metni ve sınırı her sorunun ayarından resmî şablona göre girilir. Her soruya bir "Ekipmanlardan öner" türü (toplam güç, kanal sayısı, çalışma bandı, bant başına güç + dBi, SwaP) atanabilir.
+- **TYF:** Sorular "EH 2026 TYF Örnek Şablonu"ndan birebir alındı; tek kaynak `src/content/tyf-2026.json`, SQL seed'i `node scripts/gen-tyf-seed.mjs` ile üretilir (`005_tyf_template.sql` ve `RUN_v2_hepsi.sql` yeniden yazılır). Sorular `tyf_questions` tablosunda (üyeler okur, sadece admin yazar; RLS), cevaplar `tyf_answers.values` (alan anahtarı → değer, jsonb) ve `ready` sütununda. Seed tekrar çalıştırılabilir: var olan soruyu ezmez (admin düzenlemesi korunur), cevap silmez; eski düz metin cevaplar sorunun ana metin alanına, ana metin alanı olmayan sorularda "Eski taslaktan taşınan cevap" notuna taşınır. Eski `question`/`char_limit`/`suggest_kind` sütunları silinmedi, kullanılmıyor.
+  - Durum: alan boşsa **Boş**, en az bir KYS alanı doluysa **Taslak**, kullanıcı "Hazır olarak işaretle" derse **Hazır**. Sayfa başı ve Raporlar kartı "N/23 soru hazır" sayar.
+  - Limit aşımı kaydı engellemez; sayaç kırmızı olur, Kopyala uyarı verir. Sayısal alanlar virgül ve nokta kabul eder, metin olarak saklanır (KYS'ye yazıldığı gibi gider).
+  - "Ekip içi not" alanları (Soru 7/16) ve görseller KYS metnine kopyalanmaz; görsel yerine "[Görsel: dosya — KYS'ye ayrıca yükleyin]" yazılır. Görseller özel `images` bucket'ında `tyf/<soru>/` altında, imzalı URL ile gösterilir.
+  - "Ekipmanlardan öner" yalnızca ekipman teknik değerlerinden yazar, veri yoksa "Henüz ekipman verisi yok" der. Metin alanı olan sorularda taslak cevaba eklenir (Soru 17: karıştırma gücü alanına; Soru 7/16: ekip içi nota); Soru 3 ve 8'de (onay kutusu / sayı) öneri kutuda gösterilir, alanlar elle doldurulur.
+  - Admin "Şablonu düzenle" ile soru/yardım metni, ana alan limiti, uyarı notu ve (ileri düzey) alan tanımlarını JSON olarak değiştirebilir; yeni yıl şablonu için.
 - **Video dosya formatı/boyutu:** Şartnamede yok; sayfada "şartnameden doğrula" notu var. Başlangıç sahne süreleri öneridir.
 - **Sistem Özeti:** Başlangıç içeriği `src/content/system-content.json` (veritabanına `003_system_content_seed.sql` ile yüklenir, ardından sitede düzenlenir). Sayı ve fiyat uydurulmadı; teknik ifadeler şartnamede geçenlerle sınırlı.
 - **Teknik değerler:** Eski sabit sütunlar (`freq_min_mhz`, `output_power_w` …) silinmedi; `002_v2.sql` dolu olanları `equipment_specs` satırlarına çevirdi (doğrulama sorgusu dahil). Kod artık sadece `equipment_specs` kullanır. Standart anahtarlar: Boyut, Ağırlık, Güç çekimi, Besleme, Çıkış gücü, Frekans aralığı (ve Frekans min/maks), Anlık bant genişliği, Kanal sayısı, Anten kazancı. "Ortak/Mekanik/Güç…" kategorileri SwaP'ta ED/ET toplamlarına katılmaz, ayrı listelenir.
@@ -114,7 +119,7 @@ node scripts/e2e-check.mjs
 ```powershell
 node scripts/e2e-raporlar.mjs
 ```
-`e2e-raporlar.mjs --mock` takvim/TYF/video isteklerini bellekte taklit eder; SQL çalıştırılmadan arayüzü sınamak için.
+`e2e-raporlar.mjs --mock` takvim/TYF/video isteklerini bellekte taklit eder; SQL çalıştırılmadan arayüzü sınamak için. `e2e-tyf.mjs` (veya `--mock`) TYF sayfasını sınar: 23 tam metin, limitler, koşullu alanlar, sayaç, kopyalama, yenileme sonrası kalıcılık, admin şablon düzenleme.
 ```powershell
 npx eslint src
 ```

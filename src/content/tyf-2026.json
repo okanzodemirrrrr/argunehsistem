@@ -1,0 +1,177 @@
+{
+  "source": "EH 2026 TYF Örnek Şablonu",
+  "questions": [
+    {
+      "no": 1, "group": "Genel", "char_limit": null, "suggest": null,
+      "title": "Yarışmaya katılacak olan Elektronik Harp (EH) Sistemi hangi alt sistemlerden oluşmaktadır?",
+      "help": "(Yarışmacıların hem Elektronik Destek hem de Elektronik Taarruz alanında alt sistemler ile yarışmaya katılmaları beklenmektedir.)",
+      "fields": [
+        { "key": "secim", "type": "radio", "options": ["Sadece Elektronik Destek", "Sadece Elektronik Taarruz", "Elektronik Destek ve Elektronik Taarruz"] }
+      ]
+    },
+    {
+      "no": 2, "group": "Genel", "char_limit": 300, "suggest": "ozet_sistem",
+      "title": "Yarışmaya katılacak olan EH Sistemi kaç adet Sistem'den oluşmaktadır?",
+      "help": "(Özellikle Elektronik Destek (ED) alanında konum belirleme için birden fazla ED sistemine ihtiyaç duyulabilecektir; yarışmaya birden fazla sistem ile katılım sağlanacaksa, burada belirtilmesi beklenmektedir; benzer şekilde, ET Alt Sistemi için de bant paylaşımlı karıştırma benzeri çoklu sistemler bir uygulama planı var ise toplam sistem adetleri burada belirtilmelidir.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 3, "group": "Genel", "char_limit": null, "suggest": "ozet_islev",
+      "title": "Yarışmaya katılacak olan EH Sistemi hangi işlevleri yerine getirmektedir?",
+      "help": "(Aşağıda sıralı yeteneklerden işaretleme yapılabilir, (varsa) ilave yetenekler yazılabilir.)",
+      "fields": [
+        { "key": "ed", "type": "checkbox", "label": "Elektronik Destek", "options": ["Sinyal Tespiti", "Parametre Çıkarımı", "Sinyal İzleme/Dinleme", "Yön Bulma (DF)", "Konum Belirleme", "Diğer"] },
+        { "key": "ed_diger", "type": "text", "label": "Elektronik Destek: Diğer", "max": 300, "showIf": { "key": "ed", "includes": "Diğer" } },
+        { "key": "et", "type": "checkbox", "label": "Elektronik Taarruz", "options": ["Sürekli Karıştırma", "Ara-Bakışlı Karıştırma", "Analog Telsiz Aldatma", "GNSS Aldatma", "Diğer"] },
+        { "key": "et_diger", "type": "text", "label": "Elektronik Taarruz: Diğer", "max": 300, "showIf": { "key": "et", "includes": "Diğer" } }
+      ]
+    },
+    {
+      "no": 4, "group": "Genel", "char_limit": 500, "suggest": "ozet_tanitim",
+      "title": "Yarışmaya katılacak olan EH Sistemini tanıtınız.",
+      "help": "(Yarışmaya katılım sağlanacak olan EH Sisteminin SDR temelli mi geliştirileceği, yoksa özgün bir tasarım mı olacağını belirtiniz ve bir paragrafla tasarımı özetleyiniz.)",
+      "warning": "Not: Piyasadan tedarik edilmiş tümüyle hazır bir ürün/sistem ile yarışmaya katılım sağlanamaz. Hazır ürün/sistem olduğu tespit edilen projeler yarışmadan diskalifiye edilecektir. Öte yandan, altyapı/donanım olarak SDR kullanılmasına ise izin verilecektir. Tümüyle hazır sistem çözümleri ve SDR'ların hazır kullanıcı arayüzleri ile kullanılmasına izin verilmemektedir; efor aranacaktır; yarışmacıların kendi kullanıcı arayüzlerini geliştirmeleri beklenmektedir. SDR kullanılacak ise, marka ve modelinin burada belirtilmesi, kullanımın yerinin/amacının burada anlatılarak, sistem mimarisinin açıklandığı blok şemada da belirtilmesi beklenmektedir.",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 5, "group": "Genel", "char_limit": null, "suggest": null,
+      "title": "Sistem mimarinizi açıklayınız.",
+      "help": "(Kullanacağınız sistem mimarisini, detaylı blok şema olarak oluşturup, görsel olarak sisteme yükleyiniz.)",
+      "fields": [{ "key": "blok_sema", "type": "image", "label": "Detaylı Sistem Blok Şeması" }]
+    },
+    {
+      "no": 6, "group": "Genel", "char_limit": 500, "suggest": null,
+      "title": "Sistemin entegre olacağı platformu açıklayınız.",
+      "help": "(Yarışmaya katılım sağlanacak olan EH Sisteminin entegre olacağı platformu aşağıdaki seçeneklerden belirleyip, kullanım şeklini anlatınız, (varsa) görsel ekleyiniz.)",
+      "fields": [
+        { "key": "platform", "type": "radio", "options": ["Karada, Taşınabilir (kullanım sırasında sabit)", "Karada, Taşınabilir (kullanım sırasında hareketli)", "Karada, Mobil", "Havada (İHA vb.)", "Diğer"] },
+        { "key": "mobil", "type": "text", "label": "Mobil ise platformu belirtiniz", "max": 300, "showIf": { "key": "platform", "equals": "Karada, Mobil" } },
+        { "key": "hava", "type": "text", "label": "Havada ise platformu belirtiniz", "max": 300, "showIf": { "key": "platform", "equals": "Havada (İHA vb.)" } },
+        { "key": "diger", "type": "text", "label": "Diğer ise platformu belirtiniz", "max": 300, "showIf": { "key": "platform", "equals": "Diğer" } },
+        { "key": "kullanim", "type": "text", "label": "Kullanım Şekli", "primary": true },
+        { "key": "gorsel", "type": "image", "label": "(Varsa) Kullanım şeklini belirten görsel", "optional": true }
+      ]
+    },
+    {
+      "no": 7, "group": "ED", "char_limit": null, "suggest": "band_ED",
+      "title": "Elektronik Destek Sisteminin \"Çalışma Frekans Bandı\" nedir?",
+      "help": "Sayı (MHz cinsinden yazılacaktır.)",
+      "fields": [
+        { "key": "mhz", "type": "number", "label": "Çalışma Frekans Bandı", "unit": "MHz" },
+        { "key": "ekip_notu", "type": "text", "label": "Ekip içi not (KYS'ye kopyalanmaz)", "internal": true, "note": "Şablon tek sayı istiyor; aralık (ör. 70-6000 MHz) gerekiyorsa TEKNOFEST'e sorulacak." }
+      ]
+    },
+    {
+      "no": 8, "group": "ED", "char_limit": null, "suggest": "kanal_ED",
+      "title": "Elektronik Destek Sistemi kaç kanaldan oluşacaktır? Almaç anlık bant genişliği için ne öngörülmektedir?",
+      "help": "(DF ve Monitör/İzleme Alt Sistemlerinin kaçar kanaldan oluştuğu ve öngörülen almaç anlık bant genişlikleri belirtilecektir. DF ve Monitör/İzleme Alt Sistemleri için ortak donanım öngörüldü ise tek bir alt sistem için giriş yapılabilir.)",
+      "fields": [
+        { "key": "df_kanal", "type": "number", "label": "DF için Kanal Sayısı", "unit": "adet" },
+        { "key": "df_bw", "type": "number", "label": "DF için Almaç Anlık Bant Genişliği", "unit": "MHz" },
+        { "key": "mon_kanal", "type": "number", "label": "Monitör/İzleme için Kanal Sayısı", "unit": "adet" },
+        { "key": "mon_bw", "type": "number", "label": "Monitör/İzleme için Anlık Bant Genişliği", "unit": "MHz" }
+      ]
+    },
+    {
+      "no": 9, "group": "ED", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Destek Sistemi'nde \"Sinyal Tespiti\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Verinin nasıl işleneceği, kullanılması planlanan sinyal işleme algoritması hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 10, "group": "ED", "char_limit": 750, "suggest": null,
+      "title": "Elektronik Destek Sistemi'nde \"Parametre Çıkarımı\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Verinin nasıl işleneceği, kullanılması planlanan sinyal işleme algoritması hakkında bilgi veriniz ve çıkarılması planlanan teknik parametreleri listeleyiniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 11, "group": "ED", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Destek Sistemi'nde \"Sinyal İzleme/Dinleme\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Verinin nasıl işleneceği, kullanılması planlanan sinyal işleme algoritması hakkında bilgi veriniz ve söz konusu yeteneğin hem analog hem de sayısal sinyaller için sağlanabilmesi durumunu belirtiniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 12, "group": "ED", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Destek Sistemi'nde \"Yön Bulma\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Verinin nasıl işleneceği, kullanılması planlanan yön bulma algoritması hakkında bilgi veriniz ve öngörülen RMS yön doğruluğunu belirtiniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 13, "group": "ED", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Destek Sistemi'nde \"Konum Bulma\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Verinin nasıl işleneceği, kullanılması planlanan konum bulma algoritması hakkında bilgi veriniz, yetenek birden fazla sistem kullanımı ile gerçekleşecekse öngörülen sistem adedi ve yerleşimini belirtiniz; istenirse, yerleşim için görsel eklenebilir.)",
+      "fields": [
+        { "key": "cevap", "type": "text", "primary": true },
+        { "key": "yerlesim", "type": "image", "label": "(İstenirse) Konum belirleme görevine ilişkin öngörülen sistem yerleşimi", "optional": true }
+      ]
+    },
+    {
+      "no": 14, "group": "ED", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Destek Sistemi'nde Yapay Zekâ kullanım hakkında bilgi veriniz.",
+      "help": "(Yarışmaya katılacak ED alt sistemde \"yapay zekâ\" uygulamalarına yer verilecekse, ED kapsamında öngörülen algoritmalar hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 15, "group": "ED", "char_limit": 500, "suggest": "swap_ED",
+      "title": "Yarışmaya katılacak olan Elektronik Destek Alt Sistemi'nin SwaP (Size, Weight and Power) bilgilerini belirtiniz.",
+      "help": "(Yarışmaya katılacak olan Elektronik Destek Alt Sistemi'nin öngörülen fiziksel boyutlarını En x Boy x Yükseklik, mm cinsinden olacak şekilde; sistem ağırlığını, kg cinsinden olacak şekilde ve çekilen güç bilgisini, AC/DC ayrımı ile birlikte W cinsinde olacak şekilde belirtiniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 16, "group": "ET", "char_limit": null, "suggest": "band_ET",
+      "title": "Elektronik Taarruz Sisteminin Çalışma Frekans Bandı nedir?",
+      "help": "Sayı (MHz cinsinden yazılacaktır.)",
+      "fields": [
+        { "key": "mhz", "type": "number", "label": "Çalışma Frekans Bandı", "unit": "MHz" },
+        { "key": "ekip_notu", "type": "text", "label": "Ekip içi not (KYS'ye kopyalanmaz)", "internal": true, "note": "Şablon tek sayı istiyor; aralık (ör. 70-6000 MHz) gerekiyorsa TEKNOFEST'e sorulacak." }
+      ]
+    },
+    {
+      "no": 17, "group": "ET", "char_limit": null, "suggest": "guc_ET",
+      "title": "Elektronik Taarruz Sistemi kaç Alt Banttan oluşacaktır? Bant başına RF çıkışı gücü için ne öngörülmektedir?",
+      "help": "(Karıştırma ve Aldatma Alt Sistemlerinin kaçar alt banttan oluştuğu ve bant başına öngörülen RF çıkış gücü belirtilecektir. Karıştırma ve Aldatma Alt Sistemleri için ortak donanım öngörüldü ise tek bir alt sistem için giriş yapılabilir.)",
+      "fields": [
+        { "key": "kar_bant", "type": "number", "label": "Karıştırma için Alt Bant Sayısı", "unit": "adet" },
+        { "key": "kar_guc", "type": "text", "label": "Karıştırma için Bant Başına RF Çıkış Gücü", "max": 500, "note": "Bu bölümde, bant başına güç yükselteç çıkış gücünün W cinsinden belirtilmesi, yönlü ve eşyönlü anten kullanımı durumu hakkında bilgi verilmesi, yönlü anten kullanılıyor ise anten kazancının dBi cinsinden belirtilmesi beklenmektedir." },
+        { "key": "ald_bant", "type": "number", "label": "Aldatma için Alt Bant Sayısı", "unit": "adet" },
+        { "key": "ald_guc", "type": "text", "label": "Aldatma için Bant Başına RF Çıkış Gücü", "max": 500, "note": "Bu bölümde, bant başına güç yükselteç çıkış gücünün W cinsinden belirtilmesi, yönlü ve eşyönlü anten kullanımı durumu hakkında bilgi verilmesi, yönlü anten kullanılıyor ise anten kazancının dBi cinsinden belirtilmesi beklenmektedir." }
+      ]
+    },
+    {
+      "no": 18, "group": "ET", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Taarruz Sistemi'nde \"Sürekli Karıştırma\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Hedef sinyallere uygulanabilecek karıştırma tipleri (tekli, çoklu, baraj vb.) ve sınırlamaları (çoklu için toplam kaç hedefe kadar, baraj için toplam hangi bant genişliğine kadar vb.) hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 19, "group": "ET", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Taarruz Sistemi'nde \"Arabakışlı Karıştırma\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Arabakışlı karıştırma görevinin nasıl yapılacağı; kullanılacak almacın –anlık bant genişliği- başta olmak üzere özellikleri, tespit ve karıştırmaya ayrılan süreler hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 20, "group": "ET", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Taarruz Sistemi'nde \"Analog Telsiz Aldatma\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(Analog Telsiz Aldatma amaçlı kullanılacak teknikler ve altyapı (kayıt, ses üretme, ses şekillendirme vb.) hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 21, "group": "ET", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Taarruz Sistemi'nde \"GNSS Aldatma\" görevinin nasıl yapılacağı hakkında bilgi veriniz.",
+      "help": "(GNSS Aldatma amaçlı kullanılacak teknikler, hangi GNSS servislerine aldatma uygulanabileceği ve altyapı hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 22, "group": "ET", "char_limit": 500, "suggest": null,
+      "title": "Elektronik Taarruz Sistemi'nde Yapay Zekâ kullanım hakkında bilgi veriniz.",
+      "help": "(Yarışmaya katılacak ET alt sistemde \"yapay zekâ\" uygulamalarına yer verilecekse, ET kapsamında öngörülen algoritmalar hakkında bilgi veriniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    },
+    {
+      "no": 23, "group": "ET", "char_limit": 500, "suggest": "swap_ET",
+      "title": "Yarışmaya katılacak olan Elektronik Taarruz Alt Sistemi'nin SwaP (Size, Weight and Power) bilgilerini belirtiniz.",
+      "help": "(Yarışmaya katılacak olan Elektronik Taarruz Alt Sistemi'nin öngörülen fiziksel boyutlarını En x Boy x Yükseklik, mm cinsinden olacak şekilde; sistem ağırlığını, kg cinsinden olacak şekilde ve çekilen güç bilgisini, AC/DC ayrımı ile birlikte W cinsinde olacak şekilde belirtiniz.)",
+      "fields": [{ "key": "cevap", "type": "text", "primary": true }]
+    }
+  ]
+}

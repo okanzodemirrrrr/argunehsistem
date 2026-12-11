@@ -30,7 +30,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 let eqId = null;
-const tyfBackup = await admin.from("tyf_answers").select("*").eq("question_no", 1).single();
+const tyfBackup = await admin.from("tyf_answers").select("question_no,values,ready").in("question_no", [17, 23]);
 
 try {
   // Giriş
@@ -117,13 +117,14 @@ try {
   // /tyf yönlendirmesi + TYF önerisi
   await page.goto(BASE + "/tyf");
   ok("/tyf → /raporlar/tyf", page.url().endsWith("/raporlar/tyf"));
-  const q1 = page.getByTestId("tyf-1");
-  if (!(await q1.getByLabel("Ekipman önerisi").isVisible())) await q1.getByLabel("Soru ayarları").click();
-  await q1.getByLabel("Ekipman önerisi").selectOption("bant_guc_dbi");
-  await q1.getByRole("button", { name: "Ekipmanlardan öner" }).click();
-  const ans = await q1.getByLabel("Soru 1 cevabı").inputValue();
-  ok("TYF önerisi cevaba eklendi", ans.includes("E2E Test Vericisi") && ans.includes("3 W"), ans.split("\n").find((l) => l.includes("E2E")) ?? "");
-  ok("Karakter sayacı güncellendi", (await q1.getByTestId("char-count").innerText()).startsWith(String(ans.length)));
+  const q17 = page.getByTestId("tyf-17");
+  await q17.getByRole("button", { name: "Ekipmanlardan öner" }).click();
+  const ans = await q17.getByLabel("Karıştırma için Bant Başına RF Çıkış Gücü").inputValue();
+  ok("TYF Soru 17 önerisi eklendi", ans.includes("E2E Test Vericisi") && ans.includes("3 W"), ans.split("\n").find((l) => l.includes("E2E")) ?? "");
+  ok("Karakter sayacı güncellendi", (await q17.getByTestId("count-kar_guc").innerText()).startsWith(String(ans.length)));
+  const q23 = page.getByTestId("tyf-23");
+  await q23.getByRole("button", { name: "Ekipmanlardan öner" }).click();
+  ok("TYF Soru 23 SwaP önerisi", (await q23.getByLabel("Soru 23 cevabı").inputValue()).includes("Toplam ağırlık"));
   await page.waitForTimeout(1500);
 
   // Video
@@ -159,9 +160,9 @@ try {
   ok("Beklenmeyen hata", false, e.message);
 } finally {
   await browser.close();
-  // Temizlik: test ekipmanı (specs cascade), test aktiviteleri, TYF 1'in eski hali, test üyesi
+  // Temizlik: test ekipmanı (specs cascade), test aktiviteleri, TYF 17/23'ün eski hali, test üyesi
   if (eqId) await admin.from("equipment").delete().eq("id", eqId);
-  await admin.from("tyf_answers").update({ answer: tyfBackup.data.answer, suggest_kind: tyfBackup.data.suggest_kind }).eq("question_no", 1);
+  for (const r of tyfBackup.data ?? []) await admin.from("tyf_answers").update({ values: r.values, ready: r.ready }).eq("question_no", r.question_no);
   await admin.from("activity_log").delete().eq("actor_id", uid);
   await admin.auth.admin.deleteUser(uid);
   await admin.from("profiles").delete().eq("id", uid);

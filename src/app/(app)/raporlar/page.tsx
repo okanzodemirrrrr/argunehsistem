@@ -23,7 +23,8 @@ export default function Reports() {
   const { rows: deadlines, backup, missing, reload: reloadDeadlines } = useDeadlines();
   const [reports, setReports] = useState<Report[] | null>(null);
   const [secs, setSecs] = useState<Sec[]>([]);
-  const [tyf, setTyf] = useState<(Row & { answer: string })[]>([]);
+  const [tyf, setTyf] = useState<(Row & { question_no: number; ready: boolean })[]>([]);
+  const [tyfTotal, setTyfTotal] = useState(0);
   const [video, setVideo] = useState<(Row & { done: boolean })[]>([]);
   const [videoOther, setVideoOther] = useState<Row[]>([]);
   const [open, setOpen] = useState(false);
@@ -31,17 +32,21 @@ export default function Reports() {
   const [error, setError] = useState("");
 
   const load = async () => {
-    const [a, b, c, d, e, f] = await Promise.all([
+    const [a, b, c, d, e, f, g] = await Promise.all([
       sb.from("reports").select("*").order("created_at"),
       sb.from("report_sections").select("id,report_id,number,status,sort_order,estimated_pages,updated_by,updated_at"),
-      sb.from("tyf_answers").select("answer,updated_by,updated_at"),
+      sb.from("tyf_answers").select("question_no,ready,updated_by,updated_at"),
       sb.from("video_checklist").select("done,updated_by,updated_at"),
       sb.from("video_scenes").select("updated_by,updated_at"),
       sb.from("video_info").select("updated_by,updated_at"),
+      sb.from("tyf_questions").select("question_no"),
     ]);
     setReports((a.data as Report[]) ?? []);
     setSecs((b.data as Sec[]) ?? []);
-    setTyf((c.data as (Row & { answer: string })[]) ?? []);
+    // TYF: "Hazır" işaretli cevaplar / şablondaki soru sayısı (tyf sayfasıyla aynı tanım)
+    const qnos = new Set(((g.data as { question_no: number }[]) ?? []).map((x) => x.question_no));
+    setTyf(((c.data as (Row & { question_no: number; ready: boolean })[]) ?? []).filter((x) => qnos.has(x.question_no)));
+    setTyfTotal(qnos.size);
     setVideo((d.data as (Row & { done: boolean })[]) ?? []);
     setVideoOther([...((e.data as Row[]) ?? []), ...((f.data as Row[]) ?? [])]);
   };
@@ -66,7 +71,7 @@ export default function Reports() {
   const ktr = reports.find((r) => r.code === "KTR");
   const ktrProg = sectionProgress(ktr ? secs.filter((s) => s.report_id === ktr.id) : [], "KTR");
   const ktrPages = ktr ? secs.filter((s) => s.report_id === ktr.id).reduce((n, s) => n + Number(s.estimated_pages || 0), 0) : 0;
-  const tyfAnswered = tyf.filter((t) => t.answer.trim()).length;
+  const tyfReady = tyf.filter((t) => t.ready).length;
   const videoDone = video.filter((v) => v.done).length;
   const others = reports.filter((r) => r.code !== "KTR");
 
@@ -74,7 +79,7 @@ export default function Reports() {
     TYF: {
       href: "/raporlar/tyf", icon: ClipboardList, code: "TYF", title: "Teknik Yeterlilik Formu",
       desc: "KYS üzerinde doldurulur, dosya yüklenmez. Sonuç puansız: başarılı/başarısız.",
-      pct: tyf.length ? tyfAnswered / tyf.length : 0, detail: <>{tyfAnswered}/{tyf.length} soru cevaplandı</>, last: latest(tyf),
+      pct: tyfTotal ? tyfReady / tyfTotal : 0, detail: <span data-testid="tyf-ready">{tyfReady}/{tyfTotal} soru hazır</span>, last: latest(tyf),
     },
     KTR: {
       href: ktr ? `/raporlar/${ktr.id}` : "#", icon: FileText, code: "KTR", title: "Kritik Tasarım Raporu",

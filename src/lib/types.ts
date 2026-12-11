@@ -124,16 +124,6 @@ export type Deadline = {
   updated_at: string;
 };
 
-export type TyfAnswer = {
-  id: string;
-  question_no: number;
-  question: string;
-  char_limit: number | null;
-  answer: string;
-  suggest_kind: "none" | "toplam_guc" | "kanal_sayisi" | "calisma_bandi" | "bant_guc_dbi" | "swap";
-  updated_by: string | null;
-  updated_at: string;
-};
 
 export type VideoInfo = {
   id: number;
