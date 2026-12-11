@@ -42,6 +42,9 @@ export default function Members() {
     setBusy(false);
   }
 
+  async function toggleContent(id: string, can_edit_content: boolean) {
+    try { await call("PATCH", { id, can_edit_content }); await reloadProfiles(); } catch (e) { alert((e as Error).message); }
+  }
   async function changeRole(id: string, role: string) {
     try { await call("PATCH", { id, role }); await reloadProfiles(); } catch (e) { alert((e as Error).message); }
   }
@@ -61,7 +64,7 @@ export default function Members() {
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs text-slate-500">
-            <tr><th className="px-4 py-2 font-medium">Ad</th><th className="px-4 py-2 font-medium">E-posta</th><th className="px-4 py-2 font-medium">Rol</th><th className="px-4 py-2 font-medium">Katılım</th>{isAdmin && <th />}</tr>
+            <tr><th className="px-4 py-2 font-medium">Ad</th><th className="px-4 py-2 font-medium">E-posta</th><th className="px-4 py-2 font-medium">Rol</th><th className="px-4 py-2 font-medium" title="Sistem Özeti sayfasını düzenleyebilir">İçerik yetkisi</th><th className="px-4 py-2 font-medium">Katılım</th>{isAdmin && <th />}</tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {profiles.map((p) => (
@@ -74,6 +77,14 @@ export default function Members() {
                       <option value="member">Üye</option><option value="admin">Admin</option>
                     </Select>
                   ) : p.role === "admin" ? <Badge className="bg-teal-50 text-teal-800 ring-teal-200"><Shield size={11} /> Admin</Badge> : <Badge>Üye</Badge>}
+                </td>
+                <td className="px-4 py-2.5">
+                  {p.role === "admin" ? <span className="text-xs text-slate-400">her zaman</span> : isAdmin ? (
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                      <input type="checkbox" className="h-4 w-4 accent-teal-700" checked={!!p.can_edit_content} onChange={(e) => toggleContent(p.id, e.target.checked)} />
+                      Sistem Özeti
+                    </label>
+                  ) : p.can_edit_content ? <Badge>Sistem Özeti</Badge> : <span className="text-xs text-slate-400">—</span>}
                 </td>
                 <td className="px-4 py-2.5 text-slate-500">{new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
                 {isAdmin && (

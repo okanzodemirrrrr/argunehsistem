@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X, Radio, Scale } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { Spinner } from "./ui";
@@ -24,7 +24,9 @@ export function useApp() {
 
 const NAV = [
   { href: "/", label: "Panel", icon: LayoutDashboard },
+  { href: "/sistem-ozeti", label: "Sistem Özeti", icon: Radio },
   { href: "/ekipmanlar", label: "Ekipmanlar", icon: Cpu },
+  { href: "/swap", label: "SwaP", icon: Scale },
   { href: "/raporlar", label: "Raporlar", icon: FileText },
   { href: "/gorevler", label: "Görevler", icon: ListChecks },
   { href: "/uyeler", label: "Üyeler", icon: Users },

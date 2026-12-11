@@ -14,7 +14,12 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
    npx playwright install chromium
    ```
 2. `.env.example` dosyasını `.env.local` olarak kopyalayıp üç değeri doldurun (Supabase → Project Settings → API).
-3. Supabase **SQL Editor**'de `supabase/schema.sql` dosyasının tamamını çalıştırın. Dosya tekrar çalıştırılabilir.
+3. Supabase **SQL Editor**'de sırasıyla çalıştırın (hepsi tekrar çalıştırılabilir):
+   1. `supabase/schema.sql`
+   2. `supabase/RUN_v2_hepsi.sql` (= `migrations/002_v2.sql` + `migrations/003_system_content_seed.sql`)
+
+   `schema.sql`'i migration'lardan sonra tekrar çalıştırırsanız ardından `RUN_v2_hepsi.sql`'i de yeniden çalıştırın (tetikleyicilerin yeni hali onda).
+   `migrations/004_deprecated_drop_equipment_columns.sql` eski sabit teknik sütunları siler; **çalıştırmayın**, uygulama artık o sütunları kullanmıyor, ileride temizlik için duruyor.
 4. Supabase → **Authentication → Sign In / Providers** altında **"Allow new users to sign up"** seçeneğini kapatın.
 5. Uygulamayı başlatın:
    ```powershell
@@ -28,9 +33,14 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 | Yol | İçerik |
 |---|---|
 | `/` | Özet kartları (ekipman durumları, rapor tamamlanma, tahmini sayfa / 25, açık görevler) ve gerçek zamanlı değişiklik akışı |
-| `/ekipmanlar` | Kart / tablo görünümü, arama, filtreler (kategori, durum, risk, sorumlu), CSV dışa aktarma |
-| `/ekipmanlar/[id]` | Teknik değerler, hazır ürün riski uyarısı, 3D model önizleme, karar kaydı (KTR 3.1), ekler, görevler, geçmiş |
-| `/raporlar`, `/raporlar/[id]` | Bölüm bölüm zengin metin editörü: otomatik kayıt, sürüm geçmişi, sorumlu/durum, sayfa tahmini, "Ekipman karar tablosu" ekleme, PDF |
+| `/sistem-ozeti` | Tıklanabilir blok şema (ED turkuaz, ET turuncu), 9 görev kartı, sözlük, "30 saniyede anlat", güvenli test kuralları, mini quiz. Admin ve "içerik yetkisi" verilen üyeler düzenler |
+| `/ekipmanlar` | Kart / tablo görünümü, arama (anahtar ve değerlerde de), filtreler, "Anahtar = X" filtresi ve sayısal sıralama, dinamik sütunlu CSV |
+| `/ekipmanlar/[id]` | Dinamik teknik değerler (anahtar–değer–birim), hazır ürün riski uyarısı, 3D model önizleme, karar kaydı (KTR 3.1), ekler, görevler, geçmiş |
+| `/swap` | ED ve ET için ayrı toplam ağırlık ve güç çekimi (× adet), eksik veri listesi, boyut listesi |
+| `/raporlar` | KTR / TYF / Video kartları (durum, %, son düzenleyen, teslim) ve düzenlenebilir takvim (kalan gün sayacı) |
+| `/raporlar/[id]` | KTR editörü: resmî şablon bölümleri, puan rozetleri, "Ne isteniyor?" kutuları, otomatik kayıt, sürüm geçmişi, sayfa tahmini, PDF |
+| `/raporlar/tyf` (`/tyf`) | 23 soruluk TYF hazırlık alanı: karakter sayacı/sınırı, Kopyala, "Ekipmanlardan öner" |
+| `/raporlar/video` | Sistem Tanımlama Videosu: amaç, teslim bilgileri, sahne tablosu (toplam süre / 15 dk), çekim kontrol listesi |
 | `/gorevler` | Durum sütunları, ekipman ve rapor bölümüne bağlama, son tarih |
 | `/uyeler` | Üye listesi; ekleme, silme ve rol değiştirme sadece admin |
 | `/profil` | Ad ve şifre değiştirme |
@@ -44,7 +54,8 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 - **Service role key:** Sadece `src/lib/supabase/admin.ts` içinde kullanılır. Dosyanın başındaki `import "server-only"`, bu kodun tarayıcı paketine girmesini derleme hatasıyla engeller.
 - **İlk kurulum:** `app_settings.setup_completed` bayrağı atomik olarak (`false → true`) çevrilir; eşzamanlı iki istekten sadece biri başarılı olur. Herhangi bir admin varsa kurulum kapalıdır.
 - **Storage:** `models`, `images` ve `attachments` bucket'ları özeldir. Dosyalar kısa süreli imzalı URL ile sunulur. Editördeki görseller HTML'de `data-path` ile saklanır, sayfa açıldığında imzalı URL'leri yenilenir.
-- **Akış:** `activity_log` sadece veritabanı tetikleyicileriyle yazılır, istemci buraya yazamaz.
+- **Akış:** `activity_log` sadece veritabanı tetikleyicileriyle yazılır, istemci buraya yazamaz. Oturumsuz yazımlar (seed, service role, SQL Editor) akışa hiç düşmez.
+- **İçerik yetkisi:** `profiles.can_edit_content` sadece admin tarafından (`/api/members`) değiştirilebilir; Sistem Özeti'ne yazma RLS'te `can_edit_content()` ile korunur.
 
 ## Yayın (Vercel)
 
@@ -64,15 +75,20 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 
 Proje tarifi Ekipmanlar bölümünün ortasında ("KTR bölüm 3.1") kesilmiş olarak geldi. Kalan kısım için aşağıdaki makul kararlar verildi:
 
-- **Raporlar:** Tek bir rapor türü yerine birden çok rapor (KTR, TYF…) ve her biri için numaralı bölümler var. Başlangıçta 12 bölümlük örnek bir KTR iskeleti eklenir; bölüm adları tahmindir ve sitede düzenlenebilir. Bölüm durumları: Başlanmadı / Taslak / İncelemede / Tamamlandı. Tamamlanma oranı = Tamamlandı bölüm sayısı / tüm bölümler.
+- **KTR şablonu:** Resmî yapı (1 Temel Sistem Özeti 10, 2 Organizasyon Özeti 5, 3 Detaylı Tasarım Özeti 25, 4 ED Görevleri 20, 5 ET Görevleri 20, 6 Simülasyon ve Test 15, 7 Referanslar; + 5 puan Rapor Düzeni). Eski 12 bölümlük taslak `002_v2.sql` ile dönüştürüldü: eşleşen bölümler aynı satırla (sürüm geçmişi korunarak) yeni numaraya taşındı, eşleşmeyenlerin içeriği "Eski taslaktan taşınan not" başlığıyla hedef bölümün sonuna eklendi, sürümleri/görevleri/ekleri hedefe bağlandı. Dönüşüm öncesi kopya `report_sections_backup_v2` ve `report_section_versions_backup_v2` tablolarında (uygulamadan okunamaz). "Ne isteniyor?" metinleri 2026 şartnamesinden özetlendi. Tamamlanma oranı alt bölümlerden hesaplanır (başlıklar hariç).
+- **Takvim:** teknofest.org EH sayfasındaki 2026 takvimi esas alındı (TYF 01.04, TYF sonuç 20.04, KTR 05.06, KTR sonuç 13.07, Video 16.08, finalist 26.08, yarışma 18–20.09.2026). Şartname V1.0 PDF'indeki tarihler farklı (TYF 24.03, KTR 30.04, Video 29.07); güncel olan sitedeki takvim kabul edildi. Tarihler `/raporlar`'dan düzenlenebilir.
+- **TYF:** Projede daha önce bir `/tyf` sayfası yoktu; sıfırdan yazıldı. Şartnamede TYF soruları ve karakter sınırları yazmıyor, bu yüzden soru uydurulmadı: 23 boş soru yuvası var, soru metni ve sınırı her sorunun ayarından resmî şablona göre girilir. Her soruya bir "Ekipmanlardan öner" türü (toplam güç, kanal sayısı, çalışma bandı, bant başına güç + dBi, SwaP) atanabilir.
+- **Video:** Süre (≤15 dk), kalite (≥720p), YouTube + KYS gönderimi ve puan dağılımı şartnameden. Dosya formatı ve boyut sınırı şartnamede yok: boş bırakıldı, "şartnameden doğrula" notu var. Sahne süreleri öneridir.
+- **Sistem Özeti:** Başlangıç içeriği `src/content/system-content.json` (veritabanına `003_system_content_seed.sql` ile yüklenir, ardından sitede düzenlenir). Sayı ve fiyat uydurulmadı; teknik ifadeler şartnamede geçenlerle sınırlı.
+- **Teknik değerler:** Eski sabit sütunlar (`freq_min_mhz`, `output_power_w` …) silinmedi; `002_v2.sql` dolu olanları `equipment_specs` satırlarına çevirdi (doğrulama sorgusu dahil). Kod artık sadece `equipment_specs` kullanır. Standart anahtarlar: Boyut, Ağırlık, Güç çekimi, Besleme, Çıkış gücü, Frekans aralığı (ve Frekans min/maks), Anlık bant genişliği, Kanal sayısı, Anten kazancı. "Ortak/Mekanik/Güç…" kategorileri SwaP'ta ED/ET toplamlarına katılmaz, ayrı listelenir.
 - **Sayfa tahmini:** A4, 11 pt, tek sütun varsayımıyla sayfa başına 450 kelime; görsel başına 0,35, tablo satırı başına 0,035 ve kod satırı başına 0,02 sayfa eklenir (`src/lib/pages.ts`). Kesin sayı için "PDF yap" düğmesi gerçek sayfa sayısını pdf-lib ile ölçer. Bu sayıya **kapak sayfası dahildir**; kapaksız ölçmek için `?cover=0` kullanılabilir.
 - **PDF biçimi:** Times New Roman, A4, 2 cm kenar boşluğu, sağ üstte "ARGUN EH · KTR", altta sayfa numarası. Resmî TEKNOFEST şablonu verilmediği için bu sade bir varsayımdır.
 - **Görevler:** Açık / Devam ediyor / Tamamlandı; öncelik Düşük / Normal / Yüksek. Görev bir ekipmana ve/veya rapor bölümüne bağlanabilir.
 - **Eşzamanlı düzenleme:** Aynı bölümü iki kişi aynı anda düzenlerse son kaydeden kazanır. Diğer kişiye "X bu bölümü değiştirdi, güncel hali yükle" uyarısı çıkar. Gerçek zamanlı ortak yazım (CRDT) eklenmedi.
-- **Sürüm geçmişi ve akış:** Aynı kişinin aynı kayıttaki 10 dakika içindeki düzenlemeleri tek sürüm ve tek akış satırında birleşir. Böylece otomatik kayıt akışı doldurmaz.
+- **Sürüm geçmişi ve akış:** Aynı kişinin aynı kayıttaki 2 dakika içindeki düzenlemeleri tek akış satırında birleşir (teknik değer değişiklikleri "eski → yeni" listesiyle). Sürüm geçmişi 10 dakikalık pencereyle birleşir.
 - **3D modeller:** GLB önerilir. GLTF dosyası dış `.bin` veya doku dosyalarına bağlıysa özel bucket'ta imzalı URL ile açılamaz; tek dosya (gömülü) GLTF veya GLB kullanın. Kart listesinde WebGL bağlamı sadece kart ekrandayken açılır (tarayıcıların bağlam sınırı için).
 - **Fiyat:** Opsiyonel; para birimi TRY / USD / EUR.
-- **Çıkış gücü:** W ve dBm alanlarından biri girilip diğeri boşsa, boş olan otomatik hesaplanır.
+- **Çıkış gücü:** Kullanıcının girdiği birim (W veya dBm) saklanır; diğeri gri etiketle hesaplanıp gösterilir (dBm = 10·log10(W·1000)).
 - **"Ekipman karar tablosu":** Durumu "Araştırılıyor" dışında olan ekipmanların karar kayıtlarından KTR 3.1 için bir tablo üretip editöre ekler.
 - **Üye silme:** Supabase Auth hesabı tamamen silinir. Üyenin yazdığı içerik kalır; "Silinmiş üye" olarak görünür.
 - **Next.js 16:** `cacheComponents` kapalıdır. Uygulama oturuma bağlı olduğu için sayfalar istemcide çizilir ve veriyi doğrudan Supabase'den (RLS ile) çeker. Sunucu kodu sadece yetki gerektiren işlerde kullanılır: üye yönetimi, kurulum ve PDF.
@@ -85,6 +101,12 @@ npm run dev
 ```
 ```powershell
 npx tsc --noEmit
+```
+```powershell
+node scripts/backup.mjs etiket
+```
+```powershell
+node scripts/e2e-check.mjs
 ```
 ```powershell
 npx eslint src

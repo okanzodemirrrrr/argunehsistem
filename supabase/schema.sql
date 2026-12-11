@@ -210,6 +210,7 @@ create or replace function public.snapshot_section()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare last_v record;
 begin
+  if auth.uid() is null then return new; end if; -- seed / service role: sürüm yazılmaz
   if new.content_html is distinct from old.content_html then
     select * into last_v from public.report_section_versions
       where section_id = new.id order by created_at desc limit 1;
@@ -294,6 +295,8 @@ declare
   v_key text;
   v_last record;
 begin
+  -- Seed, service role ve SQL Editor (auth.uid() boş) aktivite yazmaz; sadece gerçek kullanıcı eylemleri
+  if auth.uid() is null then return null; end if;
   v_type := case tg_table_name
     when 'equipment' then 'equipment'
     when 'report_sections' then 'report_section'
@@ -323,7 +326,7 @@ begin
     -- Otomatik kayıt spam'ini önle: aynı kişi + aynı kayıt + 10 dk -> birleştir
     select * into v_last from public.activity_log
       where entity_id = (v_rec->>'id')::uuid and actor_id is not distinct from auth.uid()
-        and action = 'güncelledi' and created_at > now() - interval '10 minutes'
+        and action = 'güncelledi' and created_at > now() - interval '2 minutes'
       order by created_at desc limit 1;
     if v_last.id is not null then
       update public.activity_log set

@@ -9,7 +9,8 @@ import { useApp } from "@/components/AppShell";
 import { Badge, Button, ErrorText, Field, Input, Modal, Select, Spinner } from "@/components/ui";
 import { RichEditor } from "@/components/report/RichEditor";
 import { hydrateImages } from "@/components/report/images";
-import { estimatePages } from "@/lib/pages";
+import { estimatePages, leafSections } from "@/lib/pages";
+import { SectionGuidance, PointsBadge } from "@/components/report/Guidance";
 import { SECTION_STATUSES, STATUS_COLORS } from "@/lib/constants";
 import type { Equipment, Report, ReportSection } from "@/lib/types";
 
@@ -258,7 +259,9 @@ export default function ReportEditor() {
 
   const totalPages = sections.reduce((n, s) => n + Number(s.estimated_pages || 0), 0);
   const over = totalPages > report.page_limit;
-  const done = sections.filter((s) => s.status === "Tamamlandı").length;
+  const leaves = leafSections(sections);
+  const done = leaves.filter((s) => s.status === "Tamamlandı").length;
+  const totalPoints = sections.reduce((n, s) => n + (s.points ?? 0), 0);
 
   return (
     <div>
@@ -267,7 +270,8 @@ export default function ReportEditor() {
         <div>
           <h1 className="text-xl font-semibold">{report.code} · {report.title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-            <span>{done}/{sections.length} bölüm tamam</span>
+            <span>{done}/{leaves.length} bölüm tamam</span>
+            {totalPoints > 0 && <span title="Rapor Düzeni için ayrıca 5 puan">{totalPoints} puan + 5 puan Rapor Düzeni</span>}
             <span className={clsx(over && "font-semibold text-red-600")}>Tahmini {totalPages.toFixed(1)} / {report.page_limit} sayfa</span>
             {report.due_date && <span>Teslim: {new Date(report.due_date).toLocaleDateString("tr-TR")}</span>}
           </div>
@@ -299,7 +303,10 @@ export default function ReportEditor() {
                   onClick={async () => { await flush(); setSelId(s.id); }}
                   className={clsx("flex min-w-0 flex-1 flex-col px-3 py-2 text-left", s.id === selId ? "bg-teal-50" : "hover:bg-slate-50", s.number.includes(".") && "pl-6")}
                 >
-                  <span className={clsx("truncate text-sm", s.id === selId && "font-medium text-teal-900")}>{s.number} {s.title}</span>
+                  <span className={clsx("flex items-center gap-1.5 text-sm", s.id === selId && "font-medium text-teal-900")}>
+                    <span className="truncate">{s.number} {s.title}</span>
+                    {s.points ? <PointsBadge points={s.points} /> : null}
+                  </span>
                   <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
                     <span className={clsx("h-2 w-2 rounded-full", { "bg-slate-300": s.status === "Başlanmadı", "bg-amber-400": s.status === "Taslak", "bg-blue-500": s.status === "İncelemede", "bg-emerald-500": s.status === "Tamamlandı" })} />
                     {s.status} · ~{Number(s.estimated_pages).toFixed(1)} s
@@ -334,6 +341,7 @@ export default function ReportEditor() {
                   </Select>
                 </Field>
               </div>
+              <SectionGuidance section={sel} parent={sections.find((x) => sel.number.includes(".") && x.number === sel.number.split(".")[0])} />
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <div className="flex items-center gap-2">
                   <Badge className={STATUS_COLORS[sel.status]}>{sel.status}</Badge>

@@ -27,3 +27,8 @@ export function estimatePages(html: string): number {
     headings * 0.03;
   return Math.round(pages * 100) / 100;
 }
+
+/** Alt bölümü olan başlıklar (1, 2 …) tamamlanma hesabına girmez */
+export function leafSections<T extends { number: string }>(secs: T[]) {
+  return secs.filter((s) => !secs.some((o) => o !== s && o.number.startsWith(s.number + ".")));
+}

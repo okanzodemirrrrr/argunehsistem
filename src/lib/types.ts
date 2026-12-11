@@ -5,6 +5,7 @@ export type Profile = {
   email: string;
   full_name: string;
   role: Role;
+  can_edit_content?: boolean;
   created_at: string;
 };
 
@@ -63,6 +64,8 @@ export type ReportSection = {
   assignee_id: string | null;
   sort_order: number;
   estimated_pages: number;
+  points: number | null;
+  guidance: string | null;
   updated_by: string | null;
   updated_at: string;
 };
@@ -102,6 +105,58 @@ export type Activity = {
   entity_type: string;
   entity_id: string | null;
   entity_title: string | null;
-  details: { changed?: string[]; status?: string | null };
+  details: { changed?: string[]; status?: string | null; diff?: { key: string; old: string | null; new: string | null }[] };
   created_at: string;
 };
+
+export type Deadline = {
+  id: string;
+  key: string;
+  label: string;
+  date: string | null;
+  date_end: string | null;
+  time_text: string | null;
+  note: string | null;
+  sort_order: number;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type TyfAnswer = {
+  id: string;
+  question_no: number;
+  question: string;
+  char_limit: number | null;
+  answer: string;
+  suggest_kind: "none" | "toplam_guc" | "kanal_sayisi" | "calisma_bandi" | "bant_guc_dbi" | "swap";
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type VideoInfo = {
+  id: number;
+  purpose: string;
+  file_format: string | null;
+  max_size: string | null;
+  max_duration: string | null;
+  min_quality: string | null;
+  submission: string | null;
+  youtube_url: string | null;
+  notes: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type VideoScene = {
+  id: string;
+  scene_no: number;
+  duration_s: number | null;
+  shows: string;
+  narration: string;
+  responsible_id: string | null;
+  sort_order: number;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type VideoCheck = { id: string; item: string; done: boolean; sort_order: number; updated_by: string | null; updated_at: string };

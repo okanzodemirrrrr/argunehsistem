@@ -1,21 +1,21 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { uploadFile } from "@/lib/storage";
-import { EQUIPMENT_CATEGORIES, EQUIPMENT_STATUSES, POWER_TYPES, RISK_LEVELS } from "@/lib/constants";
+import { EQUIPMENT_CATEGORIES, EQUIPMENT_STATUSES, RISK_LEVELS } from "@/lib/constants";
 import type { Equipment } from "@/lib/types";
+import type { Spec } from "@/lib/specs";
+import { SpecEditor, rowsFromSpecs, saveSpecs, useKnownKeys, withCategorySuggestions, type SpecRow } from "./SpecEditor";
 import { useApp } from "../AppShell";
 import { Button, ErrorText, Field, Input, Select, Textarea } from "../ui";
 
 type Form = Record<string, string>;
 
-const NUMERIC = [
-  "quantity", "price", "freq_min_mhz", "freq_max_mhz", "instant_bw_mhz", "channel_count",
-  "output_power_w", "output_power_dbm", "antenna_gain_dbi", "weight_kg", "power_draw_w",
-];
+// Teknik değerler artık equipment_specs tablosunda; eski sabit teknik sütunlar bu formda kullanılmaz.
+const NUMERIC = ["quantity", "price"];
 const TEXT = [
   "name", "category", "brand_model", "purpose", "status", "responsible_id", "supplier_url", "currency",
-  "notes", "size_mm", "power_type", "risk_level", "risk_reason", "decision_reason", "decision_alternatives",
+  "notes", "risk_level", "risk_reason", "decision_reason", "decision_alternatives",
 ];
 
 function toForm(e?: Partial<Equipment>): Form {
@@ -43,10 +43,24 @@ function toRow(f: Form) {
 
 const MODEL_EXT = ["glb", "gltf", "stl"] as const;
 
-export function EquipmentForm({ initial, onSaved, onCancel }: { initial?: Equipment; onSaved: (id: string) => void; onCancel?: () => void }) {
+export function EquipmentForm({
+  initial, initialSpecs = [], onSaved, onCancel,
+}: { initial?: Equipment; initialSpecs?: Spec[]; onSaved: (id: string) => void; onCancel?: () => void }) {
   const sb = supabaseBrowser();
   const { profiles } = useApp();
   const [f, setF] = useState<Form>(() => toForm(initial));
+  const knownKeys = useKnownKeys(sb);
+  // Yeni ekipmanda varsayılan kategorinin önerileri hemen gelsin; düzenlemede sadece kategori değişince
+  const [specRows, setSpecRows] = useState<SpecRow[]>(() => {
+    const base = rowsFromSpecs(initialSpecs);
+    return initial ? base : withCategorySuggestions(base, toForm(initial).category);
+  });
+  const lastCategory = useRef(f.category);
+  useEffect(() => {
+    if (f.category === lastCategory.current) return;
+    lastCategory.current = f.category;
+    setSpecRows((rows) => withCategorySuggestions(rows, f.category));
+  }, [f.category]);
   const [modelFile, setModelFile] = useState<File | null>(null);
   const [removeModel, setRemoveModel] = useState(false);
   const [error, setError] = useState("");
@@ -54,16 +68,6 @@ export function EquipmentForm({ initial, onSaved, onCancel }: { initial?: Equipm
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
-
-  // W <-> dBm otomatik hesap (karşı alan boşsa)
-  const wToDbm = () => {
-    const w = Number(f.output_power_w.replace(",", "."));
-    if (w > 0 && !f.output_power_dbm) setF((p) => ({ ...p, output_power_dbm: (10 * Math.log10(w * 1000)).toFixed(2) }));
-  };
-  const dbmToW = () => {
-    const d = Number(f.output_power_dbm.replace(",", "."));
-    if (f.output_power_dbm && !f.output_power_w) setF((p) => ({ ...p, output_power_w: (Math.pow(10, d / 10) / 1000).toPrecision(4) }));
-  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -98,6 +102,7 @@ export function EquipmentForm({ initial, onSaved, onCancel }: { initial?: Equipm
         const { error } = await sb.from("equipment").update({ model_path, model_format }).eq("id", id);
         if (error) throw error;
       }
+      await saveSpecs(sb, id!, specRows, initialSpecs);
       onSaved(id!);
     } catch (err) {
       setError((err as { message?: string }).message ?? "Kaydedilemedi");
@@ -134,19 +139,7 @@ export function EquipmentForm({ initial, onSaved, onCancel }: { initial?: Equipm
 
       <div className={section}>
         <h3 className="mb-3 text-sm font-semibold text-slate-700">Teknik değerler <span className="font-normal text-slate-500">(TYF / KTR)</span></h3>
-        <div className={grid}>
-          <Field label="Frekans min (MHz)"><Input inputMode="decimal" value={f.freq_min_mhz} onChange={set("freq_min_mhz")} /></Field>
-          <Field label="Frekans maks (MHz)"><Input inputMode="decimal" value={f.freq_max_mhz} onChange={set("freq_max_mhz")} /></Field>
-          <Field label="Anlık bant genişliği (MHz)"><Input inputMode="decimal" value={f.instant_bw_mhz} onChange={set("instant_bw_mhz")} /></Field>
-          <Field label="Kanal sayısı"><Input inputMode="numeric" value={f.channel_count} onChange={set("channel_count")} /></Field>
-          <Field label="Çıkış gücü (W)" hint="dBm boşsa otomatik hesaplanır"><Input inputMode="decimal" value={f.output_power_w} onChange={set("output_power_w")} onBlur={wToDbm} /></Field>
-          <Field label="Çıkış gücü (dBm)"><Input inputMode="decimal" value={f.output_power_dbm} onChange={set("output_power_dbm")} onBlur={dbmToW} /></Field>
-          <Field label="Anten kazancı (dBi)"><Input inputMode="decimal" value={f.antenna_gain_dbi} onChange={set("antenna_gain_dbi")} /></Field>
-          <Field label="Boyut (mm)"><Input value={f.size_mm} onChange={set("size_mm")} placeholder="120 x 80 x 30" /></Field>
-          <Field label="Ağırlık (kg)"><Input inputMode="decimal" value={f.weight_kg} onChange={set("weight_kg")} /></Field>
-          <Field label="Güç çekimi (W)"><Input inputMode="decimal" value={f.power_draw_w} onChange={set("power_draw_w")} /></Field>
-          <Field label="Besleme"><Select value={f.power_type} onChange={set("power_type")}><option value="">—</option>{POWER_TYPES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-        </div>
+        <SpecEditor rows={specRows} onChange={setSpecRows} knownKeys={knownKeys} />
       </div>
 
       <div className={section}>

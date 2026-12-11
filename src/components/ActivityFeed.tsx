@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
-import { Cpu, FileText, ListChecks, BookOpen } from "lucide-react";
+import { Cpu, FileText, ListChecks, BookOpen, ClipboardList } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Activity } from "@/lib/types";
 import { ENTITY_LABELS, FIELD_LABELS } from "@/lib/constants";
 import { useApp } from "./AppShell";
 import { Empty, Spinner } from "./ui";
 
-const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen };
+const ICONS: Record<string, typeof Cpu> = { equipment: Cpu, report_section: FileText, task: ListChecks, report: BookOpen, tyf: ClipboardList };
 
 function hrefOf(a: Activity) {
   if (!a.entity_id || a.action === "sildi") return null;
@@ -18,6 +18,7 @@ function hrefOf(a: Activity) {
   if (a.entity_type === "report_section") return `/api/go/section/${a.entity_id}`;
   if (a.entity_type === "report") return `/raporlar/${a.entity_id}`;
   if (a.entity_type === "task") return `/gorevler`;
+  if (a.entity_type === "tyf") return `/raporlar/tyf`;
   return null;
 }
 
@@ -74,6 +75,19 @@ export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limi
               </div>
               {uniq.length > 0 && a.action === "güncelledi" && (
                 <div className="truncate text-xs text-slate-500">Değişen: {uniq.slice(0, 6).join(", ")}{uniq.length > 6 ? "…" : ""}</div>
+              )}
+              {(a.details?.diff?.length ?? 0) > 0 && (
+                <ul className="mt-0.5 space-y-0.5 text-xs text-slate-500" data-testid="activity-diff">
+                  {a.details.diff!.slice(-6).map((d, i) => (
+                    <li key={i} className="truncate">
+                      <span className="text-slate-700">{d.key}</span>:{" "}
+                      {d.old === null ? <span className="text-emerald-700">+ {d.new}</span>
+                        : d.new === null ? <span className="text-red-600 line-through">{d.old}</span>
+                        : <>{d.old} → <span className="text-slate-800">{d.new}</span></>}
+                    </li>
+                  ))}
+                  {a.details.diff!.length > 6 && <li>… {a.details.diff!.length - 6} değişiklik daha</li>}
+                </ul>
               )}
             </div>
             <time className="shrink-0 text-xs text-slate-400" title={new Date(a.created_at).toLocaleString("tr-TR")}>

@@ -47,4 +47,5 @@ export const ENTITY_LABELS: Record<string, string> = {
   report_section: "rapor bölümü",
   task: "görev",
   report: "rapor",
+  tyf: "TYF",
 };

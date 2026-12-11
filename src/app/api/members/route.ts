@@ -48,10 +48,17 @@ export async function PATCH(req: Request) {
 
   const body = await req.json().catch(() => null);
   const id = String(body?.id ?? "");
-  const role = body?.role === "admin" ? "admin" : "member";
   if (!id) return NextResponse.json({ error: "id gerekli" }, { status: 400 });
-
   const admin = supabaseAdmin();
+
+  // Sistem Özeti içerik düzenleme yetkisi
+  if (typeof body?.can_edit_content === "boolean" && body?.role === undefined) {
+    const { error } = await admin.from("profiles").update({ can_edit_content: body.can_edit_content }).eq("id", id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
+
+  const role = body?.role === "admin" ? "admin" : "member";
   if (role === "member") {
     const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
     const { data: target } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();

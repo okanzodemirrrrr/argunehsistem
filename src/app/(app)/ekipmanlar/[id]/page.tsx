@@ -10,8 +10,10 @@ import { ModelPreview } from "@/components/ModelPreview";
 import { Attachments } from "@/components/Attachments";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { EquipmentForm } from "@/components/equipment/EquipmentForm";
-import { RiskBadge, StatusBadge, fmtFreq, fmtNum } from "@/components/equipment/badges";
+import { RiskBadge, StatusBadge, fmtNum } from "@/components/equipment/badges";
+import { SpecTable } from "@/components/equipment/SpecTable";
 import type { Equipment, Task } from "@/lib/types";
+import type { Spec } from "@/lib/specs";
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
@@ -29,19 +31,25 @@ export default function EquipmentDetail() {
   const { nameOf } = useApp();
   const [e, setE] = useState<Equipment | null | undefined>(undefined);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [specs, setSpecs] = useState<Spec[]>([]);
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await sb.from("equipment").select("*").eq("id", id).maybeSingle();
     setE((data as Equipment) ?? null);
-    const t = await sb.from("tasks").select("*").eq("equipment_id", id).order("created_at");
+    const [t, sp] = await Promise.all([
+      sb.from("tasks").select("*").eq("equipment_id", id).order("created_at"),
+      sb.from("equipment_specs").select("*").eq("equipment_id", id).order("sort_order"),
+    ]);
     setTasks((t.data as Task[]) ?? []);
+    setSpecs((sp.data as Spec[]) ?? []);
   }, [sb, id]);
 
   useEffect(() => {
     load();
     const ch = sb.channel("eq-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "equipment", filter: `id=eq.${id}` }, () => { if (!editing) load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "equipment_specs", filter: `equipment_id=eq.${id}` }, () => { if (!editing) load(); })
       .subscribe();
     return () => { sb.removeChannel(ch); };
   }, [sb, id, load, editing]);
@@ -63,7 +71,7 @@ export default function EquipmentDetail() {
     return (
       <div>
         <PageHeader title={`Düzenle: ${e.name}`} />
-        <EquipmentForm initial={e} onSaved={() => { setEditing(false); load(); }} onCancel={() => setEditing(false)} />
+        <EquipmentForm initial={e} initialSpecs={specs} onSaved={() => { setEditing(false); load(); }} onCancel={() => setEditing(false)} />
       </div>
     );
 
@@ -136,16 +144,7 @@ export default function EquipmentDetail() {
           </Card>
           <Card className="p-4">
             <h3 className="mb-1 text-sm font-semibold text-slate-700">Teknik değerler</h3>
-            <dl className="divide-y divide-slate-100">
-              <Row k="Frekans aralığı" v={fmtFreq(e.freq_min_mhz, e.freq_max_mhz)} />
-              <Row k="Anlık bant genişliği" v={fmtNum(e.instant_bw_mhz, "MHz")} />
-              <Row k="Kanal sayısı" v={fmtNum(e.channel_count)} />
-              <Row k="Çıkış gücü" v={`${fmtNum(e.output_power_w, "W")} / ${fmtNum(e.output_power_dbm, "dBm")}`} />
-              <Row k="Anten kazancı" v={fmtNum(e.antenna_gain_dbi, "dBi")} />
-              <Row k="Boyut" v={e.size_mm ? `${e.size_mm} mm` : "—"} />
-              <Row k="Ağırlık" v={fmtNum(e.weight_kg, "kg")} />
-              <Row k="Güç çekimi" v={`${fmtNum(e.power_draw_w, "W")}${e.power_type ? " " + e.power_type : ""}`} />
-            </dl>
+            <SpecTable specs={specs} />
           </Card>
           <Card className="p-4">
             <div className="mb-2 flex items-center justify-between">
