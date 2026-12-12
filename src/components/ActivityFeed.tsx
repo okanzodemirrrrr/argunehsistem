@@ -17,9 +17,25 @@ function hrefOf(a: Activity) {
   if (!a.entity_id || a.action === "sildi") return null;
   if (a.entity_type === "equipment") return `/ekipmanlar/${a.entity_id}`;
   if (a.entity_type === "report") return `/raporlar/${a.entity_id}`;
-  if (a.entity_type === "task") return `/gorevler`;
   if (a.entity_type === "tyf") return `/raporlar/tyf`;
   return null;
+}
+
+/** Görev satırları: metin, bağlantı yok */
+function taskSentence(a: Activity, nameOf: (id: string | null | undefined) => string, title: React.ReactNode) {
+  const who = <span className="font-medium">{a.actor_id ? nameOf(a.actor_id) : "Sistem"}</span>;
+  const d = a.details ?? {};
+  switch (d.kind) {
+    case "assign": {
+      const tags = (d.tags ?? []).filter(Boolean);
+      return <>{who} {d.count ?? 0} kişiye görev atadı: {title}{tags.length > 0 && <span className="text-ink-muted"> ({tags.join(", ")})</span>}</>;
+    }
+    case "complete":
+      return d.for ? <>{who}, {nameOf(d.for)} adına görevi tamamladı: {title}</> : <>{who} görevi tamamladı: {title}</>;
+    case "create": return <>{who} görev oluşturdu: {title}</>;
+    case "delete": return <>{who} görevi sildi: {title}</>;
+    default: return <>{who} görevi güncelledi: {title}</>;
+  }
 }
 
 /** Taslak satırları: sade cümle, bağlantı yok (akıştan yönlendirme yapılmaz) */
@@ -79,7 +95,9 @@ export function ActivityFeed({ entityId, limit = 30 }: { entityId?: string; limi
           <li key={a.id} className="flex gap-3 py-2.5" data-testid="activity-row" data-type={a.entity_type}>
             <div className="mt-0.5 rounded-md bg-surface-2 p-1.5 text-ink-muted"><Icon size={15} /></div>
             <div className="min-w-0 flex-1 text-sm">
-              {a.entity_type === "report_draft" ? (
+              {a.entity_type === "task" && a.details?.kind ? (
+                <div className="text-ink" data-kind={a.details.kind}>{taskSentence(a, nameOf, title)}</div>
+              ) : a.entity_type === "report_draft" ? (
                 <div className="text-ink" data-kind={a.details?.kind}>{draftSentence(a, nameOf, title)}</div>
               ) : a.entity_type === "member_document" ? (
                 <div className="text-ink">

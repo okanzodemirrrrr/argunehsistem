@@ -3,6 +3,8 @@ import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/AppShell";
 import { Button, Card, ErrorText, Field, Input, PageHeader } from "@/components/ui";
+import { useTags } from "@/lib/tasks";
+import { TagBadge, UntaggedBadge } from "@/components/tasks/parts";
 
 export default function ProfilePage() {
   const sb = supabaseBrowser();
@@ -11,6 +13,8 @@ export default function ProfilePage() {
   const [pw, setPw] = useState({ a: "", b: "" });
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+  const tagApi = useTags();
+  const myTags = tagApi.tagsOf(me.id);
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
@@ -37,6 +41,15 @@ export default function ProfilePage() {
       <PageHeader title="Profilim" subtitle={`${me.email} · ${me.role === "admin" ? "Admin" : "Üye"}`} />
       {msg && <p className="mb-3 rounded-md bg-ok/10 px-3 py-2 text-sm text-ok">{msg}</p>}
       <ErrorText>{error}</ErrorText>
+      {!tagApi.missing && tagApi.loaded && (
+        <Card className="mt-3 p-4" data-testid="my-tags">
+          <h2 className="text-sm font-semibold text-ink">Etiketlerim</h2>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {myTags.length ? myTags.map((t) => <TagBadge key={t.id} name={t.name} token={t.color_token} archived={!!t.archived_at} />) : <UntaggedBadge />}
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">Etiketleri takım kaptanı verir; görevler etikete göre toplu atanabilir.</p>
+        </Card>
+      )}
       <Card className="mt-3 p-4">
         <form onSubmit={saveName} className="flex items-end gap-2">
           <Field label="Ad soyad" className="flex-1"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>

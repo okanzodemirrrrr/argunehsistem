@@ -1,89 +1,137 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import { Plus, Calendar, Trash2 } from "lucide-react";
+import { Calendar, LayoutList, Plus, Search, Settings, Users, Zap } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useApp } from "@/components/AppShell";
-import { Badge, Button, ErrorText, Field, Input, Modal, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
-import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/constants";
-import type { Task } from "@/lib/types";
+import { Badge, Button, Card, Empty, ErrorText, Input, Modal, PageHeader, Select, Spinner } from "@/components/ui";
+import { TASK_PRIORITIES } from "@/lib/constants";
+import { isLate, overallLabel, progress, shortName, undoTask, useTags, useTasks, type Assignee, type TaskFull } from "@/lib/tasks";
+import { OVERALL_CLS, PersonChip, StatusIcon, TagBadge } from "@/components/tasks/parts";
+import { TaskForm, type Opt, type Saved } from "@/components/tasks/TaskForm";
+import { QuickTask } from "@/components/tasks/QuickTask";
+import { TaskDetail } from "@/components/tasks/TaskDetail";
 
-type Opt = { id: string; label: string };
-const empty = { title: "", description: "", status: "Açık", priority: "Normal", assignee_id: "", due_date: "", equipment_id: "", section_id: "" };
+const UNDO_MS = 30_000;
+type Filters = { mine: boolean; created: boolean; tag: string; person: string; status: string; priority: string; late: boolean; q: string };
+const EMPTY: Filters = { mine: false, created: false, tag: "", person: "", status: "aktif", priority: "", late: false, q: "" };
 
 export default function Tasks() {
   const sb = supabaseBrowser();
   const { me, profiles, nameOf } = useApp();
-  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const isAdmin = me.role === "admin";
+  const { tasks, byTask, missing, reload, setAssignees } = useTasks();
+  const tagApi = useTags();
   const [eqOpts, setEqOpts] = useState<Opt[]>([]);
   const [secOpts, setSecOpts] = useState<Opt[]>([]);
-  const [mine, setMine] = useState(false);
-  const [showDone, setShowDone] = useState(false);
-  const [editing, setEditing] = useState<Task | "new" | null>(null);
-  const [form, setForm] = useState(empty);
-  const [error, setError] = useState("");
-
-  const load = () => sb.from("tasks").select("*").order("created_at", { ascending: false }).then(({ data }) => setTasks((data as Task[]) ?? []));
+  const [membersCanAssign, setMembersCanAssign] = useState(false);
+  const [f, setF] = useState<Filters>(EMPTY);
+  const [view, setView] = useState<"liste" | "kisi">("liste");
+  const [editing, setEditing] = useState<TaskFull | "new" | null>(null);
+  const [preset, setPreset] = useState<{ equipment_id?: string }>({});
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [quick, setQuick] = useState<{ tag: string | null } | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [undo, setUndo] = useState<{ batch: string; text: string; until: number } | null>(null);
+  const [undoErr, setUndoErr] = useState("");
+  const canOthers = isAdmin || membersCanAssign;
 
   useEffect(() => {
-    load();
     sb.from("equipment").select("id,name").order("name").then(({ data }) => setEqOpts((data ?? []).map((e) => ({ id: e.id, label: e.name }))));
     sb.from("report_sections").select("id,number,title,reports(code)").order("sort_order").then(({ data }) =>
       setSecOpts((data ?? []).map((s) => ({ id: s.id, label: `${(s.reports as unknown as { code: string } | null)?.code ?? ""} ${s.number} ${s.title}` })))
     );
-    const ch = sb.channel("tasks-" + Math.random().toString(36).slice(2))
-      .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, load)
-      .subscribe();
-    // /gorevler?ekipman=ID ile gelindiyse yeni görev formunu o ekipmanla aç
-    const eq = new URLSearchParams(window.location.search).get("ekipman");
-    if (eq) { setForm({ ...empty, equipment_id: eq }); setEditing("new"); }
-    return () => { sb.removeChannel(ch); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    sb.from("app_settings").select("members_can_assign").eq("id", 1).maybeSingle().then(({ data }) => setMembersCanAssign(!!(data as { members_can_assign?: boolean } | null)?.members_can_assign));
+    // Derin bağlantılar: ?gorev=ID (bildirim), ?hizli=ETİKET (Üyeler kısayolu), ?ekipman=ID (ekipman sayfası)
+    const sp = new URLSearchParams(window.location.search);
+    const g = sp.get("gorev"), h = sp.get("hizli"), eq = sp.get("ekipman");
+    if (g) setDetailId(g); // eslint-disable-line react-hooks/set-state-in-effect
+    if (h !== null) setQuick({ tag: h || null });
+    if (eq) { setPreset({ equipment_id: eq }); setEditing("new"); }
+  }, [sb]);
 
-  const visible = useMemo(() => (tasks ?? []).filter((t) => (!mine || t.assignee_id === me.id)), [tasks, mine, me.id]);
+  // Bildirim zilinden aynı sayfadayken gelen geçişler
+  useEffect(() => {
+    const h = (e: Event) => setDetailId((e as CustomEvent<string>).detail);
+    window.addEventListener("argun:open-task", h);
+    return () => window.removeEventListener("argun:open-task", h);
+  }, []);
 
-  function openEdit(t: Task | "new") {
-    setError("");
-    setEditing(t);
-    if (t === "new") setForm(empty);
-    else setForm({
-      title: t.title, description: t.description ?? "", status: t.status, priority: t.priority,
-      assignee_id: t.assignee_id ?? "", due_date: t.due_date ?? "", equipment_id: t.equipment_id ?? "", section_id: t.section_id ?? "",
-    });
-  }
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), Math.max(0, undo.until - Date.now()));
+    return () => clearTimeout(t);
+  }, [undo]);
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    const row = {
-      ...form,
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      assignee_id: form.assignee_id || null,
-      due_date: form.due_date || null,
-      equipment_id: form.equipment_id || null,
-      section_id: form.section_id || null,
-    };
-    const res = editing === "new" ? await sb.from("tasks").insert(row) : await sb.from("tasks").update(row).eq("id", (editing as Task).id);
-    if (res.error) return setError(res.error.message);
+  const listOf = useCallback((t: TaskFull) => byTask.get(t.id) ?? [], [byTask]);
+  const holderSet = useMemo(() => new Map(tagApi.tags.map((t) => [t.id, new Set(tagApi.holders(t.id))])), [tagApi]);
+
+  const visible = useMemo(() => (tasks ?? []).filter((t) => {
+    const list = listOf(t);
+    const ov = overallLabel(t, list);
+    if (f.mine && !list.some((a) => a.user_id === me.id)) return false;
+    if (f.created && t.created_by !== me.id) return false;
+    if (f.person && !list.some((a) => a.user_id === f.person)) return false;
+    if (f.tag && !list.some((a) => a.assigned_via_tag_id === f.tag || holderSet.get(f.tag)?.has(a.user_id))) return false;
+    if (f.status === "aktif" && ov === "Tamamlandı") return false;
+    if (f.status && f.status !== "aktif" && ov !== f.status) return false;
+    if (f.priority && t.priority !== f.priority) return false;
+    if (f.late && !isLate(t)) return false;
+    if (f.q.trim()) {
+      const s = f.q.trim().toLocaleLowerCase("tr");
+      if (!`${t.title} ${t.description ?? ""}`.toLocaleLowerCase("tr").includes(s)) return false;
+    }
+    return true;
+  }), [tasks, listOf, f, me.id, holderSet]);
+
+  function saved(s: Saved) {
     setEditing(null);
-    load();
+    setQuick(null);
+    setPreset({});
+    void reload();
+    if (s.added > 0 || s.isNew) {
+      const text = s.added > 0 ? `“${s.title}” ${s.added} kişiye atandı` : `“${s.title}” oluşturuldu`;
+      setUndo({ batch: s.batch, text, until: Date.now() + UNDO_MS });
+      setUndoErr("");
+    }
+  }
+  async function doUndo() {
+    if (!undo) return;
+    try { await undoTask(undo.batch); setUndo(null); setDetailId(null); void reload(); }
+    catch (e) { setUndoErr((e as Error).message); }
+  }
+  async function remove(t: TaskFull) {
+    if (!confirm("Görev silinsin mi?")) return;
+    const { error } = await sb.from("tasks").delete().eq("id", t.id);
+    if (error) return alert(error.message);
+    setEditing(null); setDetailId(null); void reload();
+  }
+  async function toggleSetting(v: boolean) {
+    const { error } = await sb.from("app_settings").update({ members_can_assign: v }).eq("id", 1);
+    if (error) return alert(error.message);
+    setMembersCanAssign(v);
   }
 
-  async function setStatus(t: Task, status: string) {
-    setTasks((l) => l?.map((x) => (x.id === t.id ? { ...x, status } : x)) ?? null);
-    await sb.from("tasks").update({ status }).eq("id", t.id);
+  const detail = detailId ? (tasks ?? []).find((t) => t.id === detailId) : null;
+  const canEdit = (t: TaskFull) => isAdmin || t.created_by === me.id;
+
+  // Etiket bazlı özet
+  const tagStats = useMemo(() => tagApi.active.map((tag) => {
+    const ts = (tasks ?? []).filter((t) => listOf(t).some((a) => a.assigned_via_tag_id === tag.id));
+    const open = ts.filter((t) => t.status !== "Tamamlandı");
+    return { tag, open: open.length, late: open.filter(isLate).length, total: ts.length, done: ts.length - open.length };
+  }), [tagApi.active, tasks, listOf]);
+
+  if (missing || tagApi.missing) {
+    return (
+      <div>
+        <PageHeader title="Görevler" />
+        <ErrorText>Görev atama sistemi için Supabase SQL Editor&apos;de <b>supabase/migrations/009_task_assignment.sql</b> çalıştırılmalı.</ErrorText>
+      </div>
+    );
   }
 
-  async function remove() {
-    if (editing === "new" || !editing || !confirm("Görev silinsin mi?")) return;
-    await sb.from("tasks").delete().eq("id", editing.id);
-    setEditing(null);
-    load();
-  }
-
-  const today = new Date(new Date().toDateString());
-  const columns = TASK_STATUSES.filter((s) => showDone || s !== "Tamamlandı");
+  const chip = (on: boolean) => clsx("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm sm:min-h-9", on ? "border-accent bg-accent/15 text-accent" : "border-line-strong text-ink-muted hover:text-ink");
 
   return (
     <div>
@@ -91,70 +139,160 @@ export default function Tasks() {
         title="Görevler"
         actions={
           <>
-            <label className="flex items-center gap-1.5 text-sm text-ink-muted"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Sadece benimkiler</label>
-            <label className="flex items-center gap-1.5 text-sm text-ink-muted"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Tamamlananlar</label>
-            <Button onClick={() => openEdit("new")}><Plus size={16} /> Yeni görev</Button>
+            {isAdmin && <Button variant="ghost" onClick={() => setSettings(true)} className="min-h-11 sm:min-h-0" aria-label="Görev ayarları" data-testid="task-settings"><Settings size={16} /></Button>}
+            {canOthers && <Button variant="secondary" onClick={() => setQuick({ tag: null })} className="min-h-11 sm:min-h-0" data-testid="quick-open"><Zap size={16} /> Hızlı görev</Button>}
+            <Button onClick={() => { setPreset({}); setEditing("new"); }} className="min-h-11 sm:min-h-0" data-testid="task-new"><Plus size={16} /> Yeni görev</Button>
           </>
         }
       />
-      {!tasks ? <div className="flex justify-center p-10"><Spinner /></div> : (
-        <div className={clsx("grid gap-4", showDone ? "md:grid-cols-3" : "md:grid-cols-2")}>
-          {columns.map((col) => {
-            const list = visible.filter((t) => t.status === col);
-            return (
-              <div key={col} className="rounded-lg bg-surface-2 p-2">
-                <div className="mb-2 flex items-center justify-between px-1 text-sm font-semibold text-ink">{col} <span className="font-normal text-ink-muted">{list.length}</span></div>
-                <div className="space-y-2">
-                  {list.map((t) => {
-                    const late = t.due_date && new Date(t.due_date) < today && t.status !== "Tamamlandı";
-                    return (
-                      <div key={t.id} className="cursor-pointer rounded-md border border-line bg-surface p-3 shadow-sm hover:border-accent" onClick={() => openEdit(t)}>
-                        <div className="flex items-start justify-between gap-2">
-                          <span className={clsx("text-sm font-medium", t.status === "Tamamlandı" && "text-ink-muted line-through")}>{t.title}</span>
-                          {t.priority === "Yüksek" && <Badge className="bg-err/10 text-err ring-err/35">Yüksek</Badge>}
-                        </div>
-                        {t.description && <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{t.description}</p>}
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                          <span>{t.assignee_id ? nameOf(t.assignee_id) : "Atanmadı"}</span>
-                          {t.due_date && <span className={clsx("inline-flex items-center gap-1", late && "font-medium text-err")}><Calendar size={11} />{new Date(t.due_date).toLocaleDateString("tr-TR")}</span>}
-                          {t.equipment_id && <Link onClick={(e) => e.stopPropagation()} href={`/ekipmanlar/${t.equipment_id}`} className="text-accent hover:underline">{eqOpts.find((o) => o.id === t.equipment_id)?.label ?? "ekipman"}</Link>}
-                          {t.section_id && <Link onClick={(e) => e.stopPropagation()} href={`/api/go/section/${t.section_id}`} className="text-accent hover:underline">{secOpts.find((o) => o.id === t.section_id)?.label ?? "bölüm"}</Link>}
-                        </div>
-                        <div className="mt-2 flex gap-1" onClick={(e) => e.stopPropagation()}>
-                          {TASK_STATUSES.filter((s) => s !== t.status).map((s) => (
-                            <button key={s} onClick={() => setStatus(t, s)} className="rounded border border-line px-1.5 py-0.5 text-[11px] text-ink-muted hover:bg-surface-2">→ {s}</button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {!list.length && <p className="px-1 py-3 text-center text-xs text-ink-muted">Boş</p>}
-                </div>
+
+      {tagStats.length > 0 && (
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" data-testid="tag-stats">
+          {tagStats.map(({ tag, open, late, total, done }) => (
+            <Card key={tag.id} className="p-3" data-tag-stat={tag.name}>
+              <TagBadge name={tag.name} token={tag.color_token} />
+              <div className="mt-2 flex items-baseline gap-1.5"><span className="text-xl font-semibold text-ink">{open}</span><span className="text-xs text-ink-muted">açık görev</span></div>
+              <div className="mt-0.5 text-xs text-ink-muted">
+                <span className={clsx(late > 0 && "font-medium text-err")}>{late} geciken</span> · {total ? `%${Math.round((done / total) * 100)} tamamlandı` : "görev yok"}
               </div>
-            );
-          })}
+            </Card>
+          ))}
         </div>
       )}
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Yeni görev" : "Görevi düzenle"}>
-        <form onSubmit={save} className="space-y-3">
-          <Field label="Başlık"><Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
-          <Field label="Açıklama"><Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Durum"><Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
-            <Field label="Öncelik"><Select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{TASK_PRIORITIES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
-            <Field label="Sorumlu"><Select value={form.assignee_id} onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}><option value="">—</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}</Select></Field>
-            <Field label="Son tarih"><Input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></Field>
-            <Field label="İlgili ekipman"><Select value={form.equipment_id} onChange={(e) => setForm({ ...form, equipment_id: e.target.value })}><option value="">—</option>{eqOpts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Select></Field>
-            <Field label="İlgili rapor bölümü"><Select value={form.section_id} onChange={(e) => setForm({ ...form, section_id: e.target.value })}><option value="">—</option>{secOpts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</Select></Field>
+      <Card className="mb-4 space-y-3 p-3" data-testid="task-filters">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" aria-pressed={f.mine} className={chip(f.mine)} onClick={() => setF({ ...f, mine: !f.mine })} data-testid="f-mine">Bana atananlar</button>
+          <button type="button" aria-pressed={f.created} className={chip(f.created)} onClick={() => setF({ ...f, created: !f.created })}>Benim oluşturduklarım</button>
+          <button type="button" aria-pressed={f.late} className={chip(f.late)} onClick={() => setF({ ...f, late: !f.late })}>Gecikenler</button>
+          <div className="ml-auto flex rounded-md border border-line-strong p-0.5" role="group" aria-label="Görünüm">
+            <button type="button" aria-pressed={view === "liste"} onClick={() => setView("liste")} className={clsx("inline-flex min-h-11 items-center gap-1 rounded px-2.5 text-sm sm:min-h-8", view === "liste" ? "bg-surface-2 text-ink" : "text-ink-muted")}><LayoutList size={15} /> Liste</button>
+            <button type="button" aria-pressed={view === "kisi"} onClick={() => setView("kisi")} className={clsx("inline-flex min-h-11 items-center gap-1 rounded px-2.5 text-sm sm:min-h-8", view === "kisi" ? "bg-surface-2 text-ink" : "text-ink-muted")} data-testid="view-person"><Users size={15} /> Kişiye göre</button>
           </div>
-          <ErrorText>{error}</ErrorText>
-          <div className="flex justify-between">
-            <Button type="submit">Kaydet</Button>
-            {editing !== "new" && <Button type="button" variant="ghost" className="text-err hover:bg-err/10" onClick={remove}><Trash2 size={15} /> Sil</Button>}
-          </div>
-        </form>
-      </Modal>
+        </div>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+          <label className="col-span-2 flex items-center gap-2 rounded-md border border-line-strong bg-field px-3 md:col-span-1">
+            <Search size={14} className="text-ink-muted" aria-hidden />
+            <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Ara" aria-label="Görev ara" className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none sm:h-9" />
+          </label>
+          <Select aria-label="Etikete göre" value={f.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} className="h-11 sm:h-9" data-testid="f-tag"><option value="">Tüm etiketler</option>{tagApi.tags.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived_at ? " (arşiv)" : ""}</option>)}</Select>
+          <Select aria-label="Kişiye göre" value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })} className="h-11 sm:h-9"><option value="">Tüm kişiler</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}</Select>
+          <Select aria-label="Durum" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} className="h-11 sm:h-9" data-testid="f-status">
+            <option value="aktif">Bitmemiş</option><option value="">Tüm durumlar</option><option>Atanmadı</option><option>Açık</option><option>Devam ediyor</option><option>Tamamlandı</option>
+          </Select>
+          <Select aria-label="Öncelik" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })} className="h-11 sm:h-9"><option value="">Tüm öncelikler</option>{TASK_PRIORITIES.map((p) => <option key={p}>{p}</option>)}</Select>
+        </div>
+      </Card>
+
+      {!tasks ? <div className="flex justify-center p-10"><Spinner /></div>
+        : !tasks.length ? <Empty>Henüz görev yok.</Empty>
+        : view === "liste" ? (
+          !visible.length ? <Empty>Bu filtrelere uyan görev yok.</Empty> : (
+            <div className="grid gap-3 lg:grid-cols-2" data-testid="task-list">
+              {visible.map((t) => <TaskCard key={t.id} t={t} list={listOf(t)} meId={me.id} nameOf={nameOf} tagApi={tagApi} onOpen={() => setDetailId(t.id)} />)}
+            </div>
+          )
+        ) : (
+          <PersonView profiles={profiles} tasks={visible} listOf={listOf} tagsOf={tagApi.tagsOf} meId={me.id} onOpen={setDetailId} />
+        )}
+
+      {detail && (
+        <TaskDetail task={detail} list={listOf(detail)} meId={me.id} isAdmin={isAdmin} nameOf={nameOf} tagById={tagApi.tagById}
+          eqLabel={eqOpts.find((o) => o.id === detail.equipment_id)?.label} secLabel={secOpts.find((o) => o.id === detail.section_id)?.label}
+          onClose={() => setDetailId(null)} onEdit={canEdit(detail) ? () => { setEditing(detail); setDetailId(null); } : undefined}
+          onChanged={(a: Assignee) => { setAssignees((l) => l.map((x) => (x.id === a.id ? a : x))); void reload(); }} />
+      )}
+      {editing && (
+        <TaskForm task={editing} current={editing === "new" ? [] : listOf(editing)} preset={preset} profiles={profiles} tagApi={tagApi}
+          canOthers={canOthers} me={me} eqOpts={eqOpts} secOpts={secOpts} onClose={() => setEditing(null)} onSaved={saved}
+          onDelete={editing !== "new" && canEdit(editing) ? () => void remove(editing) : undefined} />
+      )}
+      {quick && <QuickTask profiles={profiles} tagApi={tagApi} presetTag={quick.tag} onClose={() => setQuick(null)} onSaved={saved} />}
+      {settings && (
+        <Modal open onClose={() => setSettings(false)} title="Görev ayarları">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 accent-accent" checked={membersCanAssign} onChange={(e) => void toggleSetting(e.target.checked)} data-testid="setting-members-assign" />
+            <span><span className="block text-ink">Üyeler başkalarına görev atayabilir</span><span className="block text-xs text-ink-muted">Kapalıyken üyeler sadece kendilerine görev oluşturur. Açıkken atama yapabilirler; etiketleri yine sadece admin yönetir.</span></span>
+          </label>
+        </Modal>
+      )}
+      {undo && (
+        <div className="fixed inset-x-3 bottom-3 z-[80] mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-lg border border-line-strong bg-surface-2 px-4 py-3 shadow-2xl shadow-black/60 sm:inset-x-auto sm:right-4" role="status" data-testid="undo-toast">
+          <span className="min-w-0 flex-1 text-sm text-ink">{undo.text}</span>
+          <Button size="sm" variant="secondary" onClick={() => void doUndo()} className="min-h-11 sm:min-h-0" data-testid="undo-btn">Geri al</Button>
+          {undoErr && <span className="w-full text-xs text-err">{undoErr}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TaskCard({ t, list, meId, nameOf, tagApi, onOpen }: {
+  t: TaskFull; list: Assignee[]; meId: string; nameOf: (id: string | null | undefined) => string;
+  tagApi: ReturnType<typeof useTags>; onOpen: () => void;
+}) {
+  const ov = overallLabel(t, list);
+  const { done, total } = progress(list);
+  const late = isLate(t);
+  const viaTags = Array.from(new Map(list.filter((a) => a.assigned_via_tag_name).map((a) => [a.assigned_via_tag_name!, a.assigned_via_tag_id])).entries());
+  return (
+    <button type="button" onClick={onOpen} data-task-card={t.id} data-overall={ov}
+      className="block w-full rounded-lg border border-line bg-surface p-3 text-left shadow-sm transition-colors hover:border-accent focus-visible:border-accent">
+      <div className="flex items-start justify-between gap-2">
+        <span className={clsx("min-w-0 break-words text-sm font-medium", ov === "Tamamlandı" ? "text-ink-muted line-through" : "text-ink")}>{t.title}</span>
+        <span className="flex shrink-0 gap-1">
+          {t.priority === "Yüksek" && <Badge className="bg-err/10 text-err ring-err/35">Yüksek</Badge>}
+          <Badge className={OVERALL_CLS[ov]}>{ov}</Badge>
+        </span>
+      </div>
+      {viaTags.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1">{viaTags.map(([name, id]) => { const tg = tagApi.tagById(id); return <TagBadge key={name} small name={name} token={tg?.color_token} archived={!tg || !!tg.archived_at} />; })}</div>
+      )}
+      {list.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {list.slice(0, 8).map((a) => <PersonChip key={a.id} name={shortName(nameOf(a.user_id))} status={a.status} me={a.user_id === meId} />)}
+          {list.length > 8 && <span className="text-xs text-ink-muted">+{list.length - 8}</span>}
+        </div>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+        {total > 0 && <span data-testid="card-progress">{done}/{total} tamamladı</span>}
+        {t.due_date && <span className={clsx("inline-flex items-center gap-1", late && "font-medium text-err")}><Calendar size={11} />{new Date(t.due_date).toLocaleDateString("tr-TR")}</span>}
+        {late && <Badge className="bg-err/10 text-err ring-err/35">Gecikti</Badge>}
+      </div>
+    </button>
+  );
+}
+
+function PersonView({ profiles, tasks, listOf, tagsOf, meId, onOpen }: {
+  profiles: { id: string; full_name: string; email: string }[]; tasks: TaskFull[]; listOf: (t: TaskFull) => Assignee[];
+  tagsOf: ReturnType<typeof useTags>["tagsOf"]; meId: string; onOpen: (id: string) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="person-view">
+      {profiles.map((p) => {
+        const mine = tasks.map((t) => ({ t, a: listOf(t).find((x) => x.user_id === p.id) })).filter((x) => x.a) as { t: TaskFull; a: Assignee }[];
+        const waiting = mine.filter((x) => x.a.status !== "Bitti").length;
+        return (
+          <Card key={p.id} className="p-3" data-person-col={p.id}>
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-medium text-ink">{p.full_name || p.email}{p.id === meId && <span className="text-ink-muted"> (sen)</span>}</span>
+              <span className="shrink-0 text-xs text-ink-muted" data-testid="person-counts">{waiting} bekleyen · {mine.length - waiting} biten</span>
+            </div>
+            {tagsOf(p.id).length > 0 && <div className="mt-1 flex flex-wrap gap-1">{tagsOf(p.id).map((t) => <TagBadge key={t.id} small name={t.name} token={t.color_token} />)}</div>}
+            <ul className="mt-2 space-y-1">
+              {mine.map(({ t, a }) => (
+                <li key={t.id}>
+                  <button type="button" onClick={() => onOpen(t.id)} className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-surface-2 sm:min-h-9">
+                    <StatusIcon status={a.status} /> <span className={clsx("min-w-0 flex-1 truncate", a.status === "Bitti" ? "text-ink-muted line-through" : "text-ink")}>{t.title}</span>
+                    {isLate(t) && <span className="text-xs text-err">gecikti</span>}
+                  </button>
+                </li>
+              ))}
+              {!mine.length && <li className="px-2 py-2 text-xs text-ink-muted">Görev yok</li>}
+            </ul>
+          </Card>
+        );
+      })}
     </div>
   );
 }

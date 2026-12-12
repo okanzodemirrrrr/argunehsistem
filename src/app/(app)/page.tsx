@@ -21,15 +21,20 @@ export default function Dashboard() {
   const [reports, setReports] = useState<Report[]>([]);
   const [secs, setSecs] = useState<Sec[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [assign, setAssign] = useState<Map<string, string[]>>(new Map());
 
   useEffect(() => {
     const load = async () => {
-      const [a, b, c, d] = await Promise.all([
+      const [a, b, c, d, e] = await Promise.all([
         sb.from("equipment").select("status,risk_level"),
         sb.from("reports").select("*").order("created_at"),
         sb.from("report_sections").select("id,report_id,number,status,estimated_pages,sort_order"),
         sb.from("tasks").select("*").neq("status", "Tamamlandı").order("due_date", { ascending: true, nullsFirst: false }),
+        sb.from("task_assignees").select("task_id,user_id").order("assigned_at"),
       ]);
+      const m = new Map<string, string[]>();
+      for (const r of e.data ?? []) m.set(r.task_id, [...(m.get(r.task_id) ?? []), r.user_id]);
+      setAssign(m);
       setEq((a.data as Eq[]) ?? []);
       setReports((b.data as Report[]) ?? []);
       setSecs((c.data as Sec[]) ?? []);
@@ -44,12 +49,14 @@ export default function Dashboard() {
       .on("postgres_changes", { event: "*", schema: "public", table: "equipment" }, debounced)
       .on("postgres_changes", { event: "*", schema: "public", table: "report_sections" }, debounced)
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, debounced)
+      .on("postgres_changes", { event: "*", schema: "public", table: "task_assignees" }, debounced)
       .subscribe();
     return () => { sb.removeChannel(ch); clearTimeout(timer); };
   }, [sb]);
 
   const risky = eq.filter((e) => e.risk_level !== "Yok").length;
-  const myTasks = tasks.filter((t) => t.assignee_id === me.id);
+  const whoOf = (t: Task) => assign.get(t.id) ?? [];
+  const myTasks = tasks.filter((t) => whoOf(t).includes(me.id));
 
   return (
     <div>
@@ -132,7 +139,7 @@ export default function Dashboard() {
                 <li key={t.id} className="flex items-center justify-between gap-2 text-sm">
                   <span className="truncate">{t.title}</span>
                   <span className={clsx("shrink-0 text-xs", late ? "text-err" : "text-ink-muted")}>
-                    {t.assignee_id ? nameOf(t.assignee_id).split(" ")[0] : ""}
+                    {whoOf(t).length === 1 ? nameOf(whoOf(t)[0]).split(" ")[0] : whoOf(t).length > 1 ? `${whoOf(t).length} kişi` : ""}
                     {t.due_date ? ` · ${new Date(t.due_date).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}` : ""}
                   </span>
                 </li>

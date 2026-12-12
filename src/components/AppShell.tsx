@@ -9,6 +9,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { Spinner } from "./ui";
 import { ActivityTracker } from "./ActivityTracker";
+import { NotificationBell, NotificationsProvider } from "./Notifications";
 import { endActivitySession } from "@/lib/activity-client";
 
 type Ctx = {
@@ -134,6 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <AppCtx.Provider value={ctx}>
+      <NotificationsProvider userId={me!.id} nameOf={nameOf}>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-line bg-canvas md:flex">
           <div className="px-5 pb-2 pt-4">
@@ -144,6 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           {nav}
           <div className="mt-auto border-t border-line p-3">
+            <NotificationBell withLabel className="mb-1 w-full px-3 py-2" />
             <div className="px-3 pb-2 text-xs text-ink-muted">
               {me!.full_name || me!.email}
               {me!.role === "admin" && <span className="ml-1 text-accent">· admin</span>}
@@ -160,9 +163,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Image src="/argun-eh-rozet.png" alt="ARGUN EH logosu" width={60} height={38} priority className="h-[38px] w-auto" />
               <span className="font-display text-base font-bold tracking-wider text-ink">ARGUN EH</span>
             </Link>
+            <div className="flex items-center gap-1">
+            <NotificationBell className="h-11 w-11 justify-center" />
             <button onClick={() => setMobileOpen(!mobileOpen)} className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-surface-2" aria-label="Menü" aria-expanded={mobileOpen}>
               {mobileOpen ? <X /> : <Menu />}
             </button>
+            </div>
           </header>
           {mobileOpen && (
             <div className="border-b border-line bg-canvas md:hidden">
@@ -176,6 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ActivityTracker />
         </div>
       </div>
+      </NotificationsProvider>
     </AppCtx.Provider>
   );
 }

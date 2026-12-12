@@ -433,7 +433,7 @@ end $$;
 do $$
 declare t text; ops text;
 begin
-  foreach t in array array['equipment','tasks','report_sections','tyf_answers','report_drafts','member_documents','report_draft_comments','attachments'] loop
+  foreach t in array array['equipment','report_sections','tyf_answers','report_drafts','member_documents','report_draft_comments','attachments'] loop
     if to_regclass('public.' || t) is not null then
       ops := case t when 'report_draft_comments' then 'insert' when 'attachments' then 'insert' else 'insert or update or delete' end;
       execute format('drop trigger if exists %I on public.%I', t || '_act_capture', t);

@@ -38,7 +38,7 @@ export const FIELD_LABELS: Record<string, string> = {
   model_path: "3D model", model_format: "3D model", decision_reason: "karar gerekçesi",
   decision_alternatives: "alternatifler", content_html: "içerik", title: "başlık",
   number: "numara", assignee_id: "sorumlu", sort_order: "sıra", description: "açıklama",
-  priority: "öncelik", due_date: "son tarih", equipment_id: "ekipman", section_id: "bölüm",
+  priority: "öncelik", due_date: "son tarih", completion_mode: "tamamlanma şekli", equipment_id: "ekipman", section_id: "bölüm",
   page_limit: "sayfa sınırı",
 };
 

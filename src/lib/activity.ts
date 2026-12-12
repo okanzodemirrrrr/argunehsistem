@@ -119,6 +119,8 @@ export const EVENT_LABELS: Record<string, string> = {
   gorev_guncellendi: "Görev güncelledi",
   gorev_tamamlandi: "Görev tamamladı",
   gorev_silindi: "Görev sildi",
+  gorev_atandi: "Görev atadı",
+  gorev_durumu_degisti: "Görev durumunu değiştirdi",
   sistem_ozeti_goruntulendi: "Sistem Özeti'ni görüntüledi",
   quiz_tamamlandi: "Quiz tamamladı",
 };
