@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button, ErrorText, Field, Input } from "@/components/ui";
+import { reportLoginFailed, startActivitySession } from "@/lib/activity-client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -16,10 +17,12 @@ export default function LoginPage() {
     setError("");
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
+      if (error.message === "Invalid login credentials") reportLoginFailed(email);
       setError(error.message === "Invalid login credentials" ? "E-posta veya şifre hatalı" : error.message);
       setBusy(false);
       return;
     }
+    await startActivitySession();
     window.location.href = "/";
   }
 

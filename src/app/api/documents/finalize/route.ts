@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { DOC_CATEGORIES, DOC_MAX_BYTES, TYPE_RULES, checkContent, extOf, formatSize, titleFromName } from "@/lib/doc-files";
 import { BUCKET, UUID, fail, quotaFor, quotaMessage } from "@/lib/documents-server";
+import { logEvent } from "@/lib/activity-server";
 
 export const maxDuration = 30;
 
@@ -77,5 +78,6 @@ export async function POST(req: Request) {
   }).select().single();
   if (error) return reject(error.message, 500);
   await admin.rpc("log_document_activity", { p_actor: me.userId, p_doc: data.id, p_title: title });
+  await logEvent(me.userId, "dosya_yuklendi", { targetType: "belge", targetId: data.id, ownerId: me.userId, title }).catch(() => null);
   return NextResponse.json({ document: data });
 }

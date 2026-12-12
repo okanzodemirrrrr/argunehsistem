@@ -41,6 +41,7 @@ async function tempUser(tag, role) {
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { invited: true, role } });
   if (error) throw error;
   await admin.from("profiles").upsert({ id: data.user.id, email, full_name: `E2E ${tag}`, role });
+  await admin.from("user_privacy_ack").upsert({ user_id: data.user.id, notice_version: 1 }); // gizlilik bildirimi testleri engellemesin
   return { id: data.user.id, email, password, name: `E2E ${tag}` };
 }
 const A = await tempUser("A", "member"), B = await tempUser("B", "member"), ADM = await tempUser("Admin", "admin");
@@ -129,6 +130,7 @@ try {
   await pb.goto(`${BASE}/belgelerim/${pdfRow.id}`);
   await pb.getByTestId("pdf-viewer").waitFor({ timeout: 20000 });
   await pb.waitForFunction(() => { const c = document.querySelector('[data-testid="pdf-canvas"]'); return c && c.width > 100; }, null, { timeout: 20000 });
+  await pb.getByTestId("pdf-pages").filter({ hasText: "2" }).waitFor({ timeout: 10000 }).catch(() => {});
   ok("   PDF önizlemesi çiziliyor, sayfa sayısı 2", (await pb.getByTestId("pdf-pages").innerText()).includes("2"));
   await pb.getByTestId("pdf-next").click();
   await pb.waitForTimeout(400);

@@ -1,5 +1,6 @@
 "use client";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { trackOpen } from "@/lib/activity-client";
 import { DOC_MAX_BYTES, checkContent, formatSize, type MemberDocument } from "@/lib/doc-files";
 
 export type UploadMeta = { title?: string; description?: string; category?: string; tags?: string[] };
@@ -78,12 +79,18 @@ export async function uploadDocument(file: File, meta: UploadMeta, state: Upload
   }
 }
 
-export async function downloadDocument(d: Pick<MemberDocument, "kind" | "file_path" | "original_filename" | "external_url">) {
-  if (d.kind === "link") { if (d.external_url) window.open(d.external_url, "_blank", "noopener,noreferrer"); return; }
-  const { data, error } = await supabaseBrowser().storage.from("documents").createSignedUrl(d.file_path!, 120, { download: d.original_filename ?? true });
-  if (error || !data) throw new Error(error?.message || "İndirme bağlantısı oluşturulamadı");
+/** İndirme bağlantısını sunucu üretir ve indirmeyi kaydeder (Üye Hareketleri) */
+export async function downloadDocument(d: Pick<MemberDocument, "id" | "kind" | "file_path" | "original_filename" | "external_url">) {
+  if (d.kind === "link") {
+    if (d.external_url) window.open(d.external_url, "_blank", "noopener,noreferrer");
+    trackOpen("belge", d.id);
+    return;
+  }
+  const r = await fetch(`/api/documents/${d.id}/download`, { method: "POST" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) throw new Error(j.error || "İndirme bağlantısı oluşturulamadı");
   const a = document.createElement("a");
-  a.href = data.signedUrl;
+  a.href = j.url;
   a.rel = "noopener";
   a.click();
 }

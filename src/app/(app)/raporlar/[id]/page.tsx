@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { trackOpen } from "@/lib/activity-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import clsx from "clsx";
@@ -76,6 +77,7 @@ export default function ReportEditor() {
   // Seçili bölümün içeriğini yükle (görsel URL'lerini tazeleyerek)
   useEffect(() => {
     if (!selId) return;
+    trackOpen("rapor_bolumu", selId);
     let cancel = false;
     (async () => {
       const { data } = await sb.from("report_sections").select("content_html").eq("id", selId).maybeSingle();

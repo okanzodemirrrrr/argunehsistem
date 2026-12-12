@@ -24,6 +24,7 @@ async function tempUser(tag, role) {
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { invited: true, role } });
   if (error) throw error;
   await admin.from("profiles").upsert({ id: data.user.id, email, full_name: `E2E ${tag}`, role });
+  await admin.from("user_privacy_ack").upsert({ user_id: data.user.id, notice_version: 1 }); // gizlilik bildirimi testleri engellemesin
   return { id: data.user.id, email, password, name: `E2E ${tag}` };
 }
 const A = await tempUser("A", "member"), B = await tempUser("B", "member"), ADM = await tempUser("Admin", "admin");

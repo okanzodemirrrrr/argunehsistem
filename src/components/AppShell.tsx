@@ -4,10 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X, Radio, Scale, NotebookPen, FolderOpen } from "lucide-react";
+import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, Menu, X, Radio, Scale, NotebookPen, FolderOpen, Activity } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { Spinner } from "./ui";
+import { ActivityTracker, PrivacyNotice } from "./ActivityTracker";
+import { endActivitySession } from "@/lib/activity-client";
 
 type Ctx = {
   me: Profile;
@@ -35,6 +37,9 @@ const NAV = [
   { href: "/uyeler", label: "Üyeler", icon: Users },
   { href: "/profil", label: "Profilim", icon: UserCircle },
 ];
+/** Sadece admin menüsünde (sayfa da sunucuda admin kontrolü yapar) */
+const ADMIN_NAV = [{ href: "/yonetim/uye-hareketleri", label: "Üye Hareketleri", icon: Activity }];
+let signingOut = false;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const sb = supabaseBrowser();
@@ -66,7 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       setState("ok");
     })();
     const { data: sub } = sb.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") window.location.href = "/giris";
+      if (event !== "SIGNED_OUT") return;
+      // Kullanıcı çıkış yapmadan oturum düştüyse (JWT süresi doldu)
+      if (signingOut) window.location.href = "/giris";
+      else void endActivitySession("expired").finally(() => { window.location.href = "/giris"; });
     });
     return () => sub.subscription.unsubscribe();
   }, [sb, reloadProfiles]);
@@ -85,6 +93,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const ctx = useMemo(() => (me ? { me, profiles, nameOf, reloadProfiles } : null), [me, profiles, nameOf, reloadProfiles]);
 
   async function signOut() {
+    signingOut = true;
+    await endActivitySession("end");
     await sb.auth.signOut();
     window.location.href = "/giris";
   }
@@ -104,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav className="flex flex-col gap-0.5 p-3">
-      {NAV.map(({ href, label, icon: Icon }) => (
+      {[...NAV, ...(me?.role === "admin" ? ADMIN_NAV : [])].map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -163,6 +173,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">{children}</main>
+          <ActivityTracker />
+          <PrivacyNotice />
         </div>
       </div>
     </AppCtx.Provider>

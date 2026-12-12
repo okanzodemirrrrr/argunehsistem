@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { trackOpen } from "@/lib/activity-client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -95,6 +96,7 @@ export default function DocumentPage() {
   useEffect(() => {
     sb.from("member_documents").select("*").eq("id", id).maybeSingle().then(({ data }) => setD((data as MemberDocument) ?? null));
   }, [sb, id, tick]);
+  useEffect(() => { trackOpen("belge", id); }, [id]);
 
   if (d === undefined) return <div className="flex justify-center p-10"><Spinner /></div>;
   if (!d) return <Card className="p-8 text-center text-sm text-ink-muted">Belge bulunamadı. <Link href="/belgelerim" className="text-accent hover:underline">Belgelerim&apos;e dön</Link></Card>;

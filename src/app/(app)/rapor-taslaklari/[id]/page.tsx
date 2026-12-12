@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { trackOpen } from "@/lib/activity-client";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -63,6 +64,7 @@ export default function DraftPage() {
     setContent(await hydrateImages(d.content_html));
   }, []);
 
+  useEffect(() => { trackOpen("taslak", id); }, [id]);
   useEffect(() => {
     sb.from("report_drafts").select(DRAFT_LIST_COLUMNS).eq("id", id).maybeSingle().then(({ data, error }) => {
       if (isMissingTable(error?.code)) { setMissing(true); setDraft(null); return; }

@@ -23,6 +23,7 @@ const { data: created, error: cErr } = await admin.auth.admin.createUser({ email
 if (cErr) throw cErr;
 const uid = created.user.id;
 await admin.from("profiles").upsert({ id: uid, email, full_name: "E2E Test", role: "member", can_edit_content: true });
+await admin.from("user_privacy_ack").upsert({ user_id: uid, notice_version: 1 }); // gizlilik bildirimi testleri engellemesin
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });

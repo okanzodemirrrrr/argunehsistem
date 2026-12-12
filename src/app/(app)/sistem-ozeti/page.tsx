@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { trackEvent } from "@/lib/activity-client";
 import Link from "next/link";
 import clsx from "clsx";
 import { ArrowRight, Pencil, Save, X, Search, ShieldAlert, Plus, Trash2, Timer, CheckCircle2, XCircle, RotateCcw } from "lucide-react";
@@ -16,6 +17,7 @@ const CHAIN_STYLE = {
 };
 
 export default function SystemSummary() {
+  useEffect(() => { trackEvent("sistem_ozeti_goruntulendi"); }, []);
   const sb = supabaseBrowser();
   const { me, nameOf } = useApp();
   const canEdit = me.role === "admin" || !!me.can_edit_content;
@@ -299,7 +301,7 @@ function Quiz({ c, editing, set }: { c: SystemContent; editing: boolean; set: (p
         ))}
       </ol>
       {!done && (
-        <Button className="mt-3" onClick={() => setDone(true)} disabled={Object.keys(answers).length < c.quiz.length}>
+        <Button className="mt-3" onClick={() => { setDone(true); trackEvent("quiz_tamamlandi", { puan: score, toplam: c.quiz.length }); }} disabled={Object.keys(answers).length < c.quiz.length}>
           Sonucu gör ({Object.keys(answers).length}/{c.quiz.length})
         </Button>
       )}

@@ -21,6 +21,7 @@ const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, passw
 if (ce) throw ce;
 const uid = cu.user.id;
 await admin.from("profiles").upsert({ id: uid, email, full_name: "E2E Tema", role: "member" });
+await admin.from("user_privacy_ack").upsert({ user_id: uid, notice_version: 1 }); // gizlilik bildirimi testleri engellemesin
 const { data: ktr } = await admin.from("reports").select("id").eq("code", "KTR").maybeSingle();
 const { data: anyEq } = await admin.from("equipment").select("id").limit(1).maybeSingle();
 

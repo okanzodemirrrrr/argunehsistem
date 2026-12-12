@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getMember, unauthorized } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { esc, hydrate } from "@/lib/pdf-server";
+import { recordRead } from "@/lib/activity-server";
 
 export const maxDuration = 60;
 
@@ -50,6 +51,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/draft-pdf/[id]"
       headerTemplate: `<div style="font-size:8pt;width:100%;padding:0 18mm;color:#333;font-family:serif;text-align:center">ARGUN EH · Rapor taslağı</div>`,
       footerTemplate: `<div style="font-size:9pt;width:100%;padding:0 18mm;font-family:serif;display:flex;justify-content:space-between;color:#000"><span>${esc(ownerName)}</span><span class="pageNumber"></span></div>`,
     });
+    await recordRead(me.userId, "taslak", id, d.owner_id, d.title, true).catch(() => null);
     const safe = (d.title || "taslak").replace(/[^\p{L}\p{N}_-]+/gu, "_").slice(0, 60);
     return new NextResponse(Buffer.from(pdf), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${encodeURIComponent(safe)}.pdf"`, "Cache-Control": "no-store" },

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/giris", "/kurulum", "/api/setup"];
+// /api/activity/session ve login-failed kendi kimlik kontrollerini yapar (oturum süresi dolunca kapanış bildirimi, başarısız giriş)
+const PUBLIC_PATHS = ["/giris", "/kurulum", "/api/setup", "/api/activity/session", "/api/activity/login-failed"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
