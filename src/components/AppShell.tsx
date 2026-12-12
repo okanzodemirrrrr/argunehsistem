@@ -8,7 +8,7 @@ import { LayoutDashboard, Cpu, FileText, ListChecks, Users, UserCircle, LogOut, 
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { Spinner } from "./ui";
-import { ActivityTracker, PrivacyNotice } from "./ActivityTracker";
+import { ActivityTracker } from "./ActivityTracker";
 import { endActivitySession } from "@/lib/activity-client";
 
 type Ctx = {
@@ -174,7 +174,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">{children}</main>
           <ActivityTracker />
-          <PrivacyNotice />
         </div>
       </div>
     </AppCtx.Provider>

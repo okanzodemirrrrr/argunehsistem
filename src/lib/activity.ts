@@ -1,6 +1,5 @@
 /** Üye Hareketleri: biçimlendirme ve etiketler (istemci + sunucu, saf fonksiyonlar). */
 
-export const PRIVACY_NOTICE_VERSION = 1;
 export const TZ = "Europe/Istanbul";
 
 /**

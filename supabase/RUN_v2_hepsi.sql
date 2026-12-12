@@ -1291,17 +1291,12 @@ create table if not exists public.member_daily_stats (
 );
 create index if not exists member_daily_stats_date_idx on public.member_daily_stats(date);
 
-create table if not exists public.user_privacy_ack (
-  user_id uuid primary key references public.profiles(id) on delete cascade,
-  acknowledged_at timestamptz not null default now(),
-  notice_version int not null
-);
 
 -- ---------------------------------------------------------------- RLS: sadece admin okur, kimse doğrudan yazmaz
 do $$
 declare t text;
 begin
-  foreach t in array array['member_sessions','member_events','member_reads','member_active_slots','member_daily_stats','user_privacy_ack'] loop
+  foreach t in array array['member_sessions','member_events','member_reads','member_active_slots','member_daily_stats'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', t || '_admin_select', t);
     execute format('create policy %I on public.%I for select to authenticated using (public.is_admin())', t || '_admin_select', t);

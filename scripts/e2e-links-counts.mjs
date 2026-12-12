@@ -17,7 +17,6 @@ const { data: created, error } = await admin.auth.admin.createUser({ email, pass
 if (error) throw error;
 const uid = created.user.id;
 await admin.from("profiles").upsert({ id: uid, email, full_name: "E2E Link", role: "member" });
-await admin.from("user_privacy_ack").upsert({ user_id: uid, notice_version: 1 }); // gizlilik bildirimi testleri engellemesin
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

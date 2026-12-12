@@ -22,13 +22,12 @@ const { data: settings0 } = await admin.from("app_settings").select(SET_COLS).eq
 const setSettings = (s) => admin.from("app_settings").update(s).eq("id", 1);
 
 const stamp = Date.now();
-async function tempUser(tag, role = "member", ack = true) {
+async function tempUser(tag, role = "member") {
   const email = `e2e-hareket-${tag.toLowerCase()}-${stamp}@argun.test`;
   const password = "E2e-" + Math.random().toString(36).slice(2) + "A1!";
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { invited: true, role } });
   if (error) throw error;
   await admin.from("profiles").upsert({ id: data.user.id, email, full_name: `E2E ${tag}`, role });
-  if (ack) await admin.from("user_privacy_ack").upsert({ user_id: data.user.id, notice_version: 1 });
   return { id: data.user.id, email, password, name: `E2E ${tag}` };
 }
 const users = [];
@@ -181,7 +180,7 @@ try {
   // ================================================================ Test 6: yetki
   console.log("— Test 6: yetkiler");
   const cb = await apiClient(B);
-  for (const t of ["member_sessions", "member_events", "member_reads", "member_daily_stats", "member_active_slots", "user_privacy_ack"]) {
+  for (const t of ["member_sessions", "member_events", "member_reads", "member_daily_stats", "member_active_slots"]) {
     const r = await cb.from(t).select("*").limit(5);
     ok(`Üye ${t} tablosunu okuyamaz (kendi kaydı dahil)`, !r.error && r.data.length === 0, r.error?.message);
   }
@@ -216,18 +215,6 @@ try {
   await mob.getByRole("button", { name: "Menü" }).click();
   ok("Test 7: üyenin mobil menüsünde de yok", (await mob.getByRole("link", { name: "Üye Hareketleri" }).count()) === 0);
   await mob.context().close();
-
-  // ================================================================ Test 9: bilgilendirme
-  const P = await mk("P", "member", false);
-  const pp = await login(P);
-  const notice = pp.getByTestId("privacy-notice");
-  await notice.waitFor({ timeout: 15000 }).catch(() => {});
-  ok("Test 9: ilk girişte bilgilendirme görünür", await notice.isVisible());
-  ok("Test 9: bilgilendirme toplanmayanları söyler", (await notice.innerText()).includes("tuş vuruşları"));
-  await pp.getByRole("button", { name: "Anladım" }).click();
-  await pp.reload(); await wait(3000);
-  ok("Test 9: 'Anladım' sonrası bir daha görünmez", !(await notice.isVisible()) && !!(await admin.from("user_privacy_ack").select("user_id").eq("user_id", P.id).maybeSingle()).data);
-  await pp.context().close();
 
   // ================================================================ Test 11: CSV filtreleri yansıtır
   await pad.goto(BASE + "/yonetim/uye-hareketleri/akis");
