@@ -84,7 +84,7 @@ function NotificationPanel() {
   }
 
   return (
-    <div className="fixed inset-x-2 top-16 z-[75] max-h-[75vh] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-2xl shadow-black/60 md:inset-x-auto md:bottom-4 md:left-60 md:top-auto md:w-96" role="dialog" aria-label="Bildirimler" data-testid="notif-panel">
+    <div className="fixed inset-x-2 top-16 z-[75] max-h-[75vh] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-2xl shadow-black/60 md:inset-x-auto md:right-4 md:top-14 md:w-96" role="dialog" aria-label="Bildirimler" data-testid="notif-panel">
       <div className="flex items-center justify-between border-b border-line px-3 py-2">
         <span className="font-semibold text-ink">Bildirimler</span>
         <div className="flex items-center gap-1">

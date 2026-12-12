@@ -49,7 +49,7 @@ function Toolbar({ editor, onImage }: { editor: Editor; onImage: () => void }) {
   const c = () => editor.chain().focus();
   const inTable = editor.isActive("table");
   return (
-    <div className="sticky top-0 z-10 flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b border-line bg-surface-2 px-2 py-1" role="toolbar" aria-label="Biçimlendirme">
+    <div className="sticky top-14 z-10 flex flex-nowrap items-center gap-0.5 overflow-x-auto md:top-12 border-b border-line bg-surface-2 px-2 py-1" role="toolbar" aria-label="Biçimlendirme">
       <Btn title="Geri al" on={() => c().undo().run()} disabled={!editor.can().undo()}><Undo2 size={16} /></Btn>
       <Btn title="Yinele" on={() => c().redo().run()} disabled={!editor.can().redo()}><Redo2 size={16} /></Btn>
       <Sep />

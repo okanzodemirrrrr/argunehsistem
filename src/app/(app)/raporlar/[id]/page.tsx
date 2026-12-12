@@ -300,7 +300,7 @@ export default function ReportEditor() {
 
       <div className="mt-2 grid gap-4 lg:grid-cols-[280px_1fr]">
         {/* Bölüm listesi */}
-        <aside className="self-start rounded-lg border border-line bg-surface lg:sticky lg:top-4">
+        <aside className="self-start rounded-lg border border-line bg-surface lg:sticky lg:top-16">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <span className="text-sm font-semibold text-ink">Bölümler</span>
             <Button size="sm" variant="ghost" onClick={() => setNewOpen(true)}><Plus size={15} /> Ekle</Button>

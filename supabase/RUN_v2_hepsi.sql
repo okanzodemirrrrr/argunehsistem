@@ -1962,7 +1962,7 @@ begin
   end if;
 
   create temp table if not exists _want (user_id uuid primary key, tag_id uuid, tag_name text) on commit drop;
-  delete from _want;
+  delete from _want where true; -- Supabase pg_safeupdate: WHERE zorunlu
   insert into _want (user_id, tag_id, tag_name)
     select distinct on (x.user_id) x.user_id, x.tag_id, t.name
     from jsonb_to_recordset(coalesce(p_assignees, '[]')) as x(user_id uuid, tag_id uuid)

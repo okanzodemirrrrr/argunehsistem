@@ -113,7 +113,7 @@ export default function TyfPage() {
 
       <div className="grid gap-5 lg:grid-cols-[170px_1fr]">
         {/* Hızlı gezinme */}
-        <nav className="self-start lg:sticky lg:top-4" aria-label="Soru gezinme" data-testid="tyf-nav">
+        <nav className="self-start lg:sticky lg:top-16" aria-label="Soru gezinme" data-testid="tyf-nav">
           {GROUPS.map((g) => {
             const qs = questions.filter((q) => q.grp === g.key);
             if (!qs.length) return null;

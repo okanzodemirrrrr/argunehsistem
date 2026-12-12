@@ -146,7 +146,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           {nav}
           <div className="mt-auto border-t border-line p-3">
-            <NotificationBell withLabel className="mb-1 w-full px-3 py-2" />
             <div className="px-3 pb-2 text-xs text-ink-muted">
               {me!.full_name || me!.email}
               {me!.role === "admin" && <span className="ml-1 text-accent">· admin</span>}
@@ -178,6 +177,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           )}
+          <div className="sticky top-0 z-40 hidden h-12 items-center justify-end border-b border-line bg-canvas/95 px-4 backdrop-blur md:flex">
+            <NotificationBell className="h-10 w-10 justify-center" />
+          </div>
           <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">{children}</main>
           <ActivityTracker />
         </div>
