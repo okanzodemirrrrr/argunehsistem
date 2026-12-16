@@ -25,7 +25,7 @@ const { data: ktr } = await admin.from("reports").select("id").eq("code", "KTR")
 const { data: anyEq } = await admin.from("equipment").select("id").limit(1).maybeSingle();
 
 const PAGES = [
-  ["panel", "/"], ["sistem-ozeti", "/sistem-ozeti"], ["ekipmanlar", "/ekipmanlar"], ["ekipman-yeni", "/ekipmanlar/yeni"],
+  ["panel", "/panel"], ["sistem-ozeti", "/sistem-ozeti"], ["ekipmanlar", "/ekipmanlar"], ["ekipman-yeni", "/ekipmanlar/yeni"],
   ...(anyEq ? [["ekipman-detay", `/ekipmanlar/${anyEq.id}`]] : []),
   ["swap", "/swap"], ["raporlar", "/raporlar"], ...(ktr ? [["ktr-editor", `/raporlar/${ktr.id}`]] : []),
   ["tyf", "/raporlar/tyf"], ["video", "/raporlar/video"], ["rapor-taslaklari", "/rapor-taslaklari"], ["belgelerim", "/belgelerim"], ["gorevler", "/gorevler"], ["uyeler", "/uyeler"], ["profil", "/profil"],
@@ -108,8 +108,8 @@ try {
   ok("Panel: yan menü logosu yüklendi + alt metin", (await imgLoaded(sl.locator("img"))) && (await sl.locator("img").getAttribute("alt")) === "ARGUN EH logosu");
   ok("Seçili menü öğesi işaretli", (await d.locator('aside a[aria-current="page"]').innerText()).includes("Panel"));
   await d.goto(BASE + "/swap"); await settle(d);
-  await sl.click(); await d.waitForURL(BASE + "/");
-  ok("Logoya tıklayınca Panel", new URL(d.url()).pathname === "/");
+  await sl.click(); await d.waitForURL(BASE + "/panel");
+  ok("Logoya tıklayınca Panel", new URL(d.url()).pathname === "/panel");
 
   for (const [name, path] of PAGES) {
     await d.goto(BASE + path); await settle(d);

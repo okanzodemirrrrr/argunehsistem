@@ -1,6 +1,6 @@
 # ARGUN EH: Takım iç çalışma sitesi
 
-TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalışma alanı. Ekipmanlar, rapor (KTR) yazımı, görevler ve değişiklik akışı tek yerde toplanır. Arayüz Türkçedir. Giriş yapmamış kimse hiçbir sayfayı veya dosyayı göremez.
+TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalışma alanı. Ekipmanlar, rapor (KTR) yazımı, görevler ve değişiklik akışı tek yerde toplanır. Arayüz Türkçedir. Ana adres (`/`) herkese açık, statik bir tanıtım sayfasıdır; çalışma alanı `/admin` → `/giris` → `/panel` üzerinden açılır. Giriş yapmamış kimse tanıtım sayfası ve giriş sayfası dışında hiçbir sayfayı veya dosyayı göremez.
 
 **Yığın:** Next.js 16 (App Router) · TypeScript · Tailwind 4 · Supabase (Auth, Postgres + RLS, Realtime, Storage) · Tiptap 3 · @react-three/fiber + drei · Playwright + pdf-lib
 
@@ -13,7 +13,7 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
    npm install
    npx playwright install chromium
    ```
-2. `.env.example` dosyasını `.env.local` olarak kopyalayıp üç değeri doldurun (Supabase → Project Settings → API).
+2. `.env.example` dosyasını `.env.local` olarak kopyalayıp üç Supabase değerini doldurun (Supabase → Project Settings → API). Tanıtım sayfasındaki iletişim satırları için isteğe bağlı olarak `NEXT_PUBLIC_CONTACT_EMAIL` ve `NEXT_PUBLIC_INSTAGRAM_URL` değerlerini de girin (boş bırakılan satır sayfada görünmez).
 3. Supabase **SQL Editor**'de sırasıyla çalıştırın (hepsi tekrar çalıştırılabilir):
    1. `supabase/schema.sql`
    2. `supabase/RUN_v2_hepsi.sql` (= `migrations/002_v2.sql` + `migrations/003_system_content_seed.sql` + `migrations/005_tyf_template.sql` + `migrations/006_report_drafts.sql` + `migrations/007_member_documents.sql` + `migrations/008_member_activity.sql` + `migrations/009_task_assignment.sql`)
@@ -33,7 +33,10 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 
 | Yol | İçerik |
 |---|---|
-| `/` | Özet kartları (ekipman durumları, rapor tamamlanma, tahmini sayfa / 25, açık görevler) ve gerçek zamanlı değişiklik akışı |
+| `/` | **Herkese açık tanıtım sayfası** (statik; Supabase'e hiç istek atmaz). İçerik `src/app/page.tsx`, iletişim bilgileri `src/lib/site-config.ts` |
+| `/admin` | Üye girişi kısayolu: oturum varsa `/panel`, yoksa `/giris` |
+| `/giris` | Giriş; başarılı girişte `/panel`. Çıkış her zaman `/giris`'e döner |
+| `/panel` | Özet kartları (ekipman durumları, rapor tamamlanma, tahmini sayfa / 25, açık görevler) ve gerçek zamanlı değişiklik akışı |
 | `/sistem-ozeti` | Tıklanabilir blok şema (ED turkuaz, ET turuncu), 9 görev kartı, sözlük, "30 saniyede anlat", güvenli test kuralları, mini quiz. Admin ve "içerik yetkisi" verilen üyeler düzenler |
 | `/ekipmanlar` | Kart / tablo görünümü, arama (anahtar ve değerlerde de), filtreler, "Anahtar = X" filtresi ve sayısal sıralama, dinamik sütunlu CSV |
 | `/ekipmanlar/[id]` | Dinamik teknik değerler (anahtar–değer–birim), hazır ürün riski uyarısı, 3D model önizleme, karar kaydı (KTR 3.1), ekler, görevler, geçmiş |
@@ -59,7 +62,7 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 
 ## Güvenlik modeli
 
-- **Proxy** (`src/proxy.ts`): oturumu olmayan her isteği `/giris`'e yönlendirir; API isteklerine 401 döner. Açık olan sayfalar sadece `/giris`, `/kurulum` ve `/api/setup`; ayrıca kendi kimlik doğrulamasını yapan `/api/activity/session` (oturum süresi dolunca kapanış bildirimi) ve `/api/activity/login-failed` (oran sınırlı).
+- **Proxy** (`src/proxy.ts`): oturumu olmayan her isteği `/giris`'e yönlendirir; API isteklerine 401 döner. Herkese açık olanlar: tanıtım sayfası `/` ve `/robots.txt` (bu ikisinde proxy Supabase'e hiç gitmez), marka dosyaları / favicon / OG görseli / manifest (matcher'da uzantıyla hariç), `/giris`, `/kurulum` ve `/api/setup`; ayrıca kendi kimlik doğrulamasını yapan `/api/activity/session` (oturum süresi dolunca kapanış bildirimi) ve `/api/activity/login-failed` (oran sınırlı).
 - **RLS:** Tüm tablolarda açık. Veriye sadece `profiles` tablosunda kaydı olan, giriş yapmış kullanıcılar erişir (`is_member()`). `anon` rolünün tablo yetkileri kaldırıldı.
 - **Profil oluşturma:** Profil sadece sunucunun service role ile açtığı hesaplara (`app_metadata.invited = true`) verilir. Kayıt bir şekilde açık kalsa bile kendi kendine kayıt olan biri hiçbir veriyi göremez.
 - **Rol yükseltme:** Bir tetikleyici, üyelerin kendi `role` ve `email` alanlarını değiştirmesini engeller. Üye ekleme, silme ve rol değiştirme `/api/members` üzerinden yapılır ve sunucuda admin kontrolünden geçer.
@@ -75,6 +78,10 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 ## Yayın (Vercel)
 
 1. Depoyu Vercel'de **Import** edin ve üç ortam değişkenini ekleyin (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
+   Tanıtım sayfası için ayrıca şunları doldurun (boş bırakılan satır sayfada hiç görünmez; `NEXT_PUBLIC_` değerleri derlemede gömülür, değiştirince **yeniden deploy** edin):
+   - `NEXT_PUBLIC_CONTACT_EMAIL`: iletişim e-postası, örn. takımın resmi adresi
+   - `NEXT_PUBLIC_INSTAGRAM_URL`: Instagram profil adresinin tamamı, örn. `https://instagram.com/kullaniciadi`
+   - `NEXT_PUBLIC_SITE_URL`: sitenin yayın adresi (OG görseli ve canonical için tam adres üretir), örn. `https://alanadiniz.com`
 2. **PDF notu:** `/api/pdf/[id]` yerelde Playwright'ın tam Chromium'unu kullanır. Vercel'in serverless ortamında bu Chromium yoktur, bu yüzden yayında PDF büyük ihtimalle "Chromium kurulu değil" hatası verir. Çözüm seçenekleri:
    - `npm i @sparticuz/chromium playwright-core` kurun ve route'ta Vercel'deyken şu şekilde başlatın:
      ```ts
@@ -178,3 +185,20 @@ npx eslint src
 ```powershell
 npm run build
 ```
+
+## Varsayımlar (tanıtım sayfası)
+
+- Panelin eski adresi `/` artık tanıtım sayfası; panel `/panel`'de. Diğer iç adresler (`/ekipmanlar`, `/raporlar`, `/gorevler` …) değişmedi ve giriş korumalı.
+- `/kurulum` ve `/api/setup` açık bırakıldı: ilk admin oluştuktan sonra kendini kapatan mevcut tek seferlik kurulum akışı bozulmasın diye.
+- Giriş yapmış biri `/giris`'e girerse eskisi gibi giriş formunu görür (otomatik panele atılmaz); `/admin` her zaman doğru yere yönlendirir.
+- Yol haritasında "Hazırlık" tamamlandı, **"Yazılım geliştirme" şu anki aşama** kabul edildi. Değiştirmek için `src/app/page.tsx` içindeki `ROADMAP` dizisinde `state` değerlerini düzenleyin.
+- Yol haritası masaüstünde yatay, dar ekranda (md altı) okunabilirlik için dikey çizilir.
+- Takım büyüklüğü "10 kişilik bir çalışma grubuyuz" olarak, "Nasıl çalışıyoruz" bölümünün altında tek satır yazıldı.
+- İletişim bilgileri sadece `.env.local` / Vercel ortam değişkenlerinden okunur (`NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM_URL`). Boş olan satır gösterilmez; ikisi de boşsa bölümde yalnızca davet cümlesi kalır. Sahte bilgi yok, telefon alanı yok.
+- Sayfa bölümleri: Hero → Elektronik harp nedir → Sistem nasıl çalışır (iki akış şeması, marka/model adı yok) → Nasıl çalışıyoruz → Şu ana kadar → Yol haritası → Takım yapısı (5 birim, isim ve kişi sayısı yok) → Çalışma platformumuz (ekran görüntüsü yerine içi boş, ikonlu şema) → Güvenli ve sorumlu çalışma → İletişim. "Destek ihtiyaçlarımız" bölümü kaldırıldı.
+- Akış şemaları ve platform şeması `src/components/landing/` altında; sunucuda çizilir, istemciye JS göndermez.
+- Tanıtım sayfası testi: `node scripts/e2e-landing.mjs [http://localhost:3000]` (geçici bir üye açar, `/admin` yönlendirmesini oturumlu ve oturumsuz dener, sonra üyeyi siler).
+- Open Graph görseli olarak mevcut `public/og-image.png` (logo) kullanıldı. Kök layout'taki `noindex` iç sayfalar için korunur; sadece `/` dizine açık (`robots.txt` `/api/`, `/panel`, `/admin`'i dışlar).
+- PWA manifest'inin `start_url`'i `/panel` yapıldı (ana ekrana eklenen uygulama doğrudan çalışma alanını açar).
+- `scripts/e2e-*.mjs` testlerindeki panel adresi `/panel` olarak güncellendi.
+

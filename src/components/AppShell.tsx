@@ -27,7 +27,7 @@ export function useApp() {
 }
 
 const NAV = [
-  { href: "/", label: "Panel", icon: LayoutDashboard },
+  { href: "/panel", label: "Panel", icon: LayoutDashboard },
   { href: "/sistem-ozeti", label: "Sistem Özeti", icon: Radio },
   { href: "/ekipmanlar", label: "Ekipmanlar", icon: Cpu },
   { href: "/swap", label: "SwaP", icon: Scale },
@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     );
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/panel" ? pathname === "/panel" : pathname.startsWith(href));
 
   const nav = (
     <nav className="flex flex-col gap-0.5 p-3">
@@ -139,7 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-line bg-canvas md:flex">
           <div className="px-5 pb-2 pt-4">
-            <Link href="/" aria-label="Panel'e git" className="block rounded-md" data-testid="sidebar-logo">
+            <Link href="/panel" aria-label="Panel'e git" className="block rounded-md" data-testid="sidebar-logo">
               <Image src="/argun-eh-logo-720.png" alt="ARGUN EH logosu" width={180} height={176} priority className="mx-auto h-auto w-[180px]" />
             </Link>
             <div className="mt-1 text-center font-display text-[11px] tracking-[0.2em] text-ink-muted">TEKNOFEST 2026</div>
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-canvas/95 px-3 backdrop-blur md:hidden">
-            <Link href="/" className="flex items-center gap-2 rounded-md" aria-label="Panel'e git" data-testid="mobile-logo">
+            <Link href="/panel" className="flex items-center gap-2 rounded-md" aria-label="Panel'e git" data-testid="mobile-logo">
               <Image src="/argun-eh-rozet.png" alt="ARGUN EH logosu" width={60} height={38} priority className="h-[38px] w-auto" />
               <span className="font-display text-base font-bold tracking-wider text-ink">ARGUN EH</span>
             </Link>

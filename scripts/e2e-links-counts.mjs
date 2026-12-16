@@ -30,7 +30,7 @@ try {
   await page.waitForURL((u) => !u.pathname.startsWith("/giris"), { timeout: 20000 });
 
   // 1) Panel: rapor bölümü aktivitesi bağlantısız
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/panel");
   await page.getByTestId("activity-row").first().waitFor({ timeout: 15000 });
   const rows = page.locator('[data-testid="activity-row"][data-type="report_section"]');
   const n = await rows.count();

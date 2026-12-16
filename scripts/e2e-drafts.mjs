@@ -138,7 +138,7 @@ try {
   ok("   Admin değişikliği kaydedildi", row.content_html.includes("ADMIN-EKLEDI") && row.updated_by === ADM.id);
   await pa.locator(".tiptap").filter({ hasText: "ADMIN-EKLEDI" }).waitFor({ timeout: 15000 });
   ok("   A'nın açık sayfası güncel hâli otomatik yükledi", true);
-  await pc.goto(BASE + "/");
+  await pc.goto(BASE + "/panel");
   const actRow = pc.locator('[data-testid="activity-row"][data-type="report_draft"]').filter({ hasText: TITLE });
   await actRow.first().waitFor({ timeout: 15000 });
   const actText = (await actRow.allInnerTexts()).join(" | ");

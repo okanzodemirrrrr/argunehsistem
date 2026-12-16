@@ -103,3 +103,8 @@ input::placeholder, textarea::placeholder { color: var(--color-ink-muted); opaci
 .prose-argun .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--color-accent); pointer-events: none; }
 .ProseMirror { outline: none; min-height: 50vh; }
 .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-ink-muted); float: left; height: 0; pointer-events: none; }
+
+/* Tanıtım sayfası: "Destek olmak istiyorum" bağlantısı iletişim bölümüne yumuşak kaydırır (sadece o sayfada) */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-landing]) { scroll-behavior: smooth; }
+}

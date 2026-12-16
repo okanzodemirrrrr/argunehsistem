@@ -5,6 +5,6 @@ import { getMember } from "@/lib/auth";
 export default async function ActivityAdminLayout({ children }: { children: React.ReactNode }) {
   const me = await getMember();
   if (!me) redirect("/giris");
-  if (me.role !== "admin") redirect("/?yetki=yok");
+  if (me.role !== "admin") redirect("/panel?yetki=yok");
   return <>{children}</>;
 }

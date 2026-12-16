@@ -103,7 +103,7 @@ try {
   await closeModal(pa);
   const { data: actA } = await admin.from("activity_log").select("action,details,entity_title").eq("actor_id", A.id).eq("entity_type", "member_document");
   ok("Aktivite: 2 dk içindeki yüklemeler tek satır ('4 belge yükledi')", actA.length === 1 && actA[0].details.count === 4 && actA[0].action === "4 belge yükledi", JSON.stringify(actA));
-  await pa.goto(BASE + "/");
+  await pa.goto(BASE + "/panel");
   const actRow = pa.locator('[data-testid="activity-row"][data-type="member_document"]').filter({ hasText: A.name });
   await actRow.first().waitFor({ timeout: 15000 });
   ok("   Panel akışında 'E2E A 4 belge yükledi', link değil", (await actRow.first().innerText()).includes(`${A.name} 4 belge yükledi`) && (await actRow.first().locator("a").count()) === 0);

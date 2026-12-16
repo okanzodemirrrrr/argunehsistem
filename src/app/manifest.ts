@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "ARGUN EH",
     short_name: "ARGUN EH",
     description: "ARGUN EH — TEKNOFEST 2026 Elektronik Harp takımı iç çalışma alanı",
-    start_url: "/",
+    start_url: "/panel",
     display: "standalone",
     background_color: "#070707",
     theme_color: "#070707",

@@ -263,7 +263,7 @@ try {
   ok("Test 11: taşıma bir kez çalıştı (işaret var)", !!flag);
 
   // ======================================================= Test 12: akış satırları link içermez
-  await pa.goto(BASE + "/");
+  await pa.goto(BASE + "/panel");
   const rows = pa.locator('[data-testid="activity-row"][data-type="task"]');
   await until(async () => (await rows.count()) > 0);
   const assignRow = pa.locator('[data-testid="activity-row"][data-type="task"] [data-kind="assign"]').filter({ hasText: T2 });

@@ -23,7 +23,7 @@ export default function LoginPage() {
       return;
     }
     await startActivitySession();
-    window.location.href = "/";
+    window.location.href = "/panel";
   }
 
   return (
