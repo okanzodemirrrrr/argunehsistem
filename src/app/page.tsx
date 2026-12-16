@@ -168,8 +168,8 @@ export default function LandingPage() {
             <FlowDiagram id="flow-listen" title="Dinleme" tone="ed" steps={LISTEN_FLOW} />
             {/* dinleme akışının ilk (Anten) ve son (yön ve konum tahmini) adımlarının görselleri */}
             <div className="grid gap-4 md:grid-cols-2">
-              <Illustration name="yagi" tag="Anten" caption="Belirli bir yönden gelen sinyali güçlendiren yönlü anten." />
-              <Illustration name="yonBulma" tag="Yön ve konum" caption="İki istasyondan gelen yönlerin kesiştiği nokta, vericinin tahmini konumudur." />
+              <Illustration name="yagi" frameAspect="640 / 380" tag="Anten" caption="Belirli bir yönden gelen sinyali güçlendiren yönlü anten." />
+              <Illustration name="yonBulma" frameAspect="640 / 380" tag="Yön ve konum" caption="İki istasyondan gelen yönlerin kesiştiği nokta, vericinin tahmini konumudur." />
             </div>
             <FlowDiagram id="flow-jam" title="Karıştırma" tone="et" steps={JAM_FLOW} note="Yalnızca kontrollü ortamda" />
           </div>

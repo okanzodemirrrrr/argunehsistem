@@ -14,13 +14,24 @@ export const ILLUSTRATIONS = {
 
 type Key = Exclude<keyof typeof ILLUSTRATIONS, "dalga">;
 
-export function Illustration({ name, caption, tag, className = "" }: { name: Key; caption: string; tag?: string; className?: string }) {
+/**
+ * frameAspect: yan yana duran ve oranları farklı görsellerde (ör. 640×320 ile 640×380) görsel alanını aynı
+ * orana sabitler; görsel bu alana kırpılmadan ortalanır. Böylece iki kartta görsel alanı ve alt yazı çizgisi hizalı kalır,
+ * kısa görselin kartında alt yazının altında boşluk oluşmaz.
+ */
+export function Illustration({ name, caption, tag, className = "", frameAspect }: {
+  name: Key; caption: string; tag?: string; className?: string; frameAspect?: string;
+}) {
   const img = ILLUSTRATIONS[name];
+  const image = (
+    <Image src={img.src} alt={img.alt} width={img.width} height={img.height} loading="lazy" unoptimized
+      sizes="(min-width: 768px) 480px, 100vw" data-illustration={name}
+      className={frameAspect ? "block h-full w-full object-contain" : "block h-auto w-full"} />
+  );
   return (
-    <figure className={"overflow-hidden rounded-xl border border-line bg-canvas " + className}>
-      <Image src={img.src} alt={img.alt} width={img.width} height={img.height} loading="lazy" unoptimized
-        sizes="(min-width: 768px) 480px, 100vw" className="block h-auto w-full" data-illustration={name} />
-      <figcaption className="border-t border-line px-4 py-3 text-sm text-ink-muted">
+    <figure className={"flex flex-col overflow-hidden rounded-xl border border-line bg-canvas " + className}>
+      {frameAspect ? <div className="flex w-full items-center justify-center" style={{ aspectRatio: frameAspect }}>{image}</div> : image}
+      <figcaption className="flex-1 border-t border-line px-4 py-3 text-sm text-ink-muted">
         {tag && <span className="mr-2 font-display text-xs font-semibold uppercase tracking-wider text-accent">{tag}</span>}
         {caption}
       </figcaption>
