@@ -20,6 +20,7 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 
    `schema.sql`'i migration'lardan sonra tekrar çalıştırırsanız ardından `RUN_v2_hepsi.sql`'i de yeniden çalıştırın (tetikleyicilerin yeni hali onda).
    `migrations/004_deprecated_drop_equipment_columns.sql` eski sabit teknik sütunları siler; **çalıştırmayın**, uygulama artık o sütunları kullanmıyor, ileride temizlik için duruyor.
+   `migrations/011_project_resources.sql` Kaynaklar sayfasının tablosunu ekler; RUN dosyasında yoktur, ayrıca çalıştırın (tekrar çalıştırılabilir, mevcut veriye dokunmaz).
    `migrations/010_drop_task_assignee_id.sql` eski tek "sorumlu" sütununu (`tasks.assignee_id`) siler; RUN dosyasında yoktur, **onay verilene kadar çalıştırmayın** (009 sonrası kod bu sütunu kullanmıyor).
 4. Supabase → **Authentication → Sign In / Providers** altında **"Allow new users to sign up"** seçeneğini kapatın.
 5. Uygulamayı başlatın:
@@ -49,6 +50,7 @@ TEKNOFEST 2026 Elektronik Harp yarışması takımı ARGUN EH için özel çalı
 | `/rapor-taslaklari/uye/[id]` | Bir üyenin taslakları |
 | `/rapor-taslaklari/[id]` | Taslak: herkes okur ve yorum yazar; sahibi ve admin düzenler (otomatik kayıt, sürüm çakışması uyarısı, sürüm geçmişi ve geri yükleme, durum, arşiv). PDF ve düz metin herkese açık; admin için sahip devri, kalıcı silme, "KTR bölümüne aktar" |
 | `/belgelerim` | Belgelerim: "Benim belgelerim" (kartlar) ve "Ekip belgeleri" ("Üyeye göre" / "Tümü"); çoklu yükleme (sürükle-bırak, ilerleme, iptal, yeniden dene), link ekleme, arama, üye/kategori/etiket/tür/tarih filtresi, sıralama, kota göstergesi; admin için "Depolama ayarları" (kota, üye başına kullanım) |
+| `/kaynaklar` | Kaynaklar: projeyle ilgili linkler, kategori ve "bu kaynakta neler var" açıklaması; arama ve kategori filtresi. Tüm üyeler görür ve ekler; düzenleme/silme ekleyen kişi ve admin. Linkler yalnızca http/https (arayüz + veritabanı), yeni sekmede `noopener` ile açılır |
 | `/belgelerim/uye/[id]` | Bir üyenin belgeleri |
 | `/belgelerim/[id]` | Belge: PDF görüntüleyici (sayfa, yakınlaştırma, iki parmakla yakınlaştırma), görsel, 3D model, metin önizleme; diğer türlerde "Önizleme yok, indir"; link kartı. Sahip/admin: düzenle, dosyayı değiştir, arşivle, sil; admin: sahibini değiştir |
 | `/gorevler` | Görevler: "Liste" (kart) ve "Kişiye göre" görünüm; etiket özet kartları (açık, geciken, tamamlanma oranı); filtreler (Bana atananlar, Benim oluşturduklarım, Gecikenler, etiket, kişi, durum, öncelik, arama). Görev formunda aranabilir çoklu "Atananlar" seçici ve "Etikete göre ekle" (tek tık, birleşim), tamamlanma şekli, 6+ kişide onay, 30 sn "Geri al". "Hızlı görev" (etikete/kişiye tek seferde). Görev detayında atananlar tablosu ve kişi bazlı durum. Admin: "Görev ayarları" (Üyeler başkalarına görev atayabilir). `?gorev=ID` görevi açar, `?hizli=ETİKET` hızlı görevi o etiketle açar |
