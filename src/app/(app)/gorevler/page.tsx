@@ -100,11 +100,18 @@ export default function Tasks() {
     try { await undoTask(undo.batch); setUndo(null); setDetailId(null); void reload(); }
     catch (e) { setUndoErr((e as Error).message); }
   }
+  /** Görevi siler; hata metni döner (null = başarılı). Atamalar ve bildirimler veritabanında cascade ile silinir. */
+  async function deleteTask(t: TaskFull): Promise<string | null> {
+    const { data, error } = await sb.from("tasks").delete().eq("id", t.id).select("id");
+    if (error) return error.message;
+    if (!data?.length) return "Görev silinemedi: bu görevi silme yetkin yok ya da görev zaten silinmiş.";
+    setEditing(null); setDetailId(null); setUndo(null); void reload();
+    return null;
+  }
   async function remove(t: TaskFull) {
-    if (!confirm("Görev silinsin mi?")) return;
-    const { error } = await sb.from("tasks").delete().eq("id", t.id);
-    if (error) return alert(error.message);
-    setEditing(null); setDetailId(null); void reload();
+    if (!confirm("Görev ve tüm atamaları kalıcı olarak silinsin mi?")) return;
+    const err = await deleteTask(t);
+    if (err) alert(err);
   }
   async function toggleSetting(v: boolean) {
     const { error } = await sb.from("app_settings").update({ members_can_assign: v }).eq("id", 1);
@@ -200,6 +207,7 @@ export default function Tasks() {
         <TaskDetail task={detail} list={listOf(detail)} meId={me.id} isAdmin={isAdmin} nameOf={nameOf} tagById={tagApi.tagById}
           eqLabel={eqOpts.find((o) => o.id === detail.equipment_id)?.label} secLabel={secOpts.find((o) => o.id === detail.section_id)?.label}
           onClose={() => setDetailId(null)} onEdit={canEdit(detail) ? () => { setEditing(detail); setDetailId(null); } : undefined}
+          onDelete={canEdit(detail) ? () => deleteTask(detail) : undefined}
           onChanged={(a: Assignee) => { setAssignees((l) => l.map((x) => (x.id === a.id ? a : x))); void reload(); }} />
       )}
       {editing && (

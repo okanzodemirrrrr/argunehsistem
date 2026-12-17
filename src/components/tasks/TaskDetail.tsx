@@ -2,18 +2,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { Calendar, Pencil } from "lucide-react";
+import { Calendar, Pencil, Trash2 } from "lucide-react";
 import { Badge, Button, ErrorText, Modal, Select } from "@/components/ui";
 import { ASSIGNEE_STATUSES, COMPLETION_MODES, isLate, overallLabel, progress, setAssigneeStatus, type Assignee, type AssigneeStatus, type TaskFull, type TeamTag } from "@/lib/tasks";
 import { OVERALL_CLS, StatusIcon, TagBadge } from "./parts";
 
-export function TaskDetail({ task, list, meId, isAdmin, nameOf, tagById, eqLabel, secLabel, onEdit, onClose, onChanged }: {
+export function TaskDetail({ task, list, meId, isAdmin, nameOf, tagById, eqLabel, secLabel, onEdit, onDelete, onClose, onChanged }: {
   task: TaskFull; list: Assignee[]; meId: string; isAdmin: boolean;
   nameOf: (id: string | null | undefined) => string; tagById: (id: string | null | undefined) => TeamTag | undefined;
-  eqLabel?: string; secLabel?: string; onEdit?: () => void; onClose: () => void; onChanged: (a: Assignee) => void;
+  eqLabel?: string; secLabel?: string; onEdit?: () => void; onDelete?: () => Promise<string | null>; onClose: () => void; onChanged: (a: Assignee) => void;
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const overall = overallLabel(task, list);
   const { done, total } = progress(list);
   const late = isLate(task);
@@ -25,6 +27,13 @@ export function TaskDetail({ task, list, meId, isAdmin, nameOf, tagById, eqLabel
       onChanged({ ...a, status, completed_at: status === "Bitti" ? new Date().toISOString() : null });
     } catch (e) { setError((e as Error).message); }
     setBusy(null);
+  }
+
+  async function del() {
+    if (!onDelete) return;
+    setDeleting(true); setError("");
+    const err = await onDelete();
+    if (err) { setError(err); setDeleting(false); setConfirmDel(false); }
   }
 
   const tagOf = (a: Assignee) => {
@@ -85,7 +94,20 @@ export function TaskDetail({ task, list, meId, isAdmin, nameOf, tagById, eqLabel
           )}
         </div>
         <ErrorText>{error}</ErrorText>
-        {onEdit && <Button variant="secondary" onClick={onEdit} className="min-h-11 sm:min-h-0" data-testid="task-edit"><Pencil size={14} /> Düzenle</Button>}
+        {(onEdit || onDelete) && (
+          confirmDel ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-err/40 bg-err/5 p-3" role="alertdialog" aria-label="Görev silme onayı" data-testid="task-delete-confirm">
+              <p className="w-full text-sm text-ink sm:w-auto sm:flex-1">Bu görev ve tüm atamaları kalıcı olarak silinecek. Emin misin?</p>
+              <Button variant="ghost" onClick={() => setConfirmDel(false)} disabled={deleting} className="min-h-11 sm:min-h-0">Vazgeç</Button>
+              <Button variant="danger" onClick={() => void del()} disabled={deleting} className="min-h-11 sm:min-h-0" data-testid="task-delete-yes"><Trash2 size={14} /> {deleting ? "Siliniyor…" : "Evet, sil"}</Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {onEdit && <Button variant="secondary" onClick={onEdit} className="min-h-11 sm:min-h-0" data-testid="task-edit"><Pencil size={14} /> Düzenle</Button>}
+              {onDelete && <Button variant="ghost" onClick={() => setConfirmDel(true)} className="min-h-11 text-err hover:bg-err/10 sm:min-h-0" data-testid="task-delete"><Trash2 size={14} /> Sil</Button>}
+            </div>
+          )
+        )}
       </div>
     </Modal>
   );
