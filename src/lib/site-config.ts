@@ -15,3 +15,6 @@ export function instagramHandle(url: string) {
   const m = url.match(/instagram\.com\/([^/?#]+)/i);
   return m ? "@" + m[1] : url;
 }
+
+/** Takıma katılım başvuru formu (sabit, herkese açık Google Form) */
+export const JOIN_FORM_URL = "https://forms.gle/gGFQgXvKswfzMkF57";

@@ -1,9 +1,14 @@
+import { readFileSync } from "fs";
+import path from "path";
 import Image from "next/image";
+import { DrawSvg } from "./motion";
 
 /*
  * Tanıtım sayfası görselleri: yalnızca public/illustrations/ altındaki yerel SVG'ler.
  * width/height SVG'nin viewBox'ından alınır (yerleşim kayması olmasın); alt metin SVG içindeki <title> ile aynı.
- * SVG'ler optimize edilmez (next/image SVG'yi dönüştürmez), doğrudan statik dosya olarak sunulur.
+ * Spektrum, yagi ve yön bulma SVG'leri derleme sırasında dosyadan okunup sayfaya satır içi gömülür; böylece çizgileri
+ * ekrana girerken "çiziliyor" gibi canlandırılabilir (DrawSvg). Dosyalar yereldir, betik/harici referans içermez.
+ * Dekoratif dalga next/image ile <img> olarak kalır.
  */
 export const ILLUSTRATIONS = {
   spektrum: { src: "/illustrations/spektrum.svg", width: 640, height: 320, alt: "Sinyal spektrumu çizimi" },
@@ -23,10 +28,11 @@ export function Illustration({ name, caption, tag, className = "", frameAspect }
   name: Key; caption: string; tag?: string; className?: string; frameAspect?: string;
 }) {
   const img = ILLUSTRATIONS[name];
+  const markup = readFileSync(path.join(process.cwd(), "public", img.src), "utf8").replace(/^\s*<\?xml[^>]*>\s*/, "");
   const image = (
-    <Image src={img.src} alt={img.alt} width={img.width} height={img.height} loading="lazy" unoptimized
-      sizes="(min-width: 768px) 480px, 100vw" data-illustration={name}
-      className={frameAspect ? "block h-full w-full object-contain" : "block h-auto w-full"} />
+    <DrawSvg markup={markup}
+      className={"[&>svg]:block [&>svg]:w-full " + (frameAspect ? "flex h-full w-full items-center [&>svg]:h-full" : "[&>svg]:h-auto")}
+      data-illustration={name} />
   );
   return (
     <figure className={"flex flex-col overflow-hidden rounded-xl border border-line bg-canvas " + className}>
